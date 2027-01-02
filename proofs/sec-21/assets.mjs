@@ -1,7 +1,7 @@
 // Reconcile finalized deposits of DOT and USDt, and a withdrawal of DOT. Historical observation only. No wallet access.
 import { strict as assert } from 'node:assert'
 import { core, hex, word, reader, checkCode, urls } from '../hub-usdc.mjs'
-import { included } from './providers.mjs'
+import { events, included } from './providers.mjs'
 
 const usdt = '0x000007c000000000000000000000000001200000', dot = '0x' + '0'.repeat(40)
 const transfer = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
@@ -71,7 +71,19 @@ async function observe(url) {
   return rows
 }
 
+// An Ethereum account as Hub's native account, and a native amount. Hub counts DOT in units of 10^-10, Ethereum in 10^-18.
+const account = address => address.slice(2).toLowerCase() + 'ee'.repeat(12)
+const native = wei => Buffer.from((wei / 10n ** 8n).toString(16).padStart(32, '0'), 'hex').reverse().toString('hex')
+// Two events of this Hub version: TransactionFeePaid (0b00) with the owner, the fee and no tip, and the storage deposit released from the contract (0a1c5a01).
+function nativeFee(raw, d, owner) {
+  const times = text => raw.split(text).length - 1
+  assert.equal(times('0b00' + account(owner) + native(d.fee) + native(0n)), 1, 'native fee')
+  assert.equal(times('0a1c5a01' + account(core) + native(d.returned)), 1, 'returned deposit')
+}
+
 function verify(rows) {
+  const [first, second, last] = rows.map(r => r.transaction.from)
+  assert.ok(first === second && last !== first, 'owners')
   for (const [i, d] of movements.entries()) {
     const { transaction, receipt, before, after } = rows[i]
     const owner = transaction.from, isDot = d.asset === dot
@@ -144,7 +156,14 @@ if (urls.length === 2) {
   verify(second)
   assert.deepEqual(second, rows, 'two-endpoint agreement')
 }
+const out = movements[2], raw = await events(out.native), owner = rows[2].transaction.from
+nativeFee(raw, out, owner)
+for (const [reason, d, who] of [['native fee', { ...out, fee: out.fee + 10n ** 15n, returned: out.returned + 10n ** 15n }, owner],
+  ['returned deposit', { ...out, returned: out.returned + 10n ** 15n }, owner], ['native fee', out, core]]) {
+  assert.throws(() => nativeFee(raw, d, who), e => e.message.split('\n')[0] === reason, reason)
+}
 const changes = [
+  ['owners', r => { r[2].transaction.from = r[0].transaction.from }],
   ['wallet movement', r => { r[0].after.wallet++ }],
   ['fee', r => { r[1].after.fees-- }],
   ['contract movement', r => { r[1].after.held-- }],
@@ -169,4 +188,4 @@ for (const [i, d] of movements.entries()) {
   const { receipt, before, after } = rows[i]
   console.log(d.name, d.out ? 'withdrawal' : 'deposit', 'at block', d.height, d.tx, 'raw amount', String(d.amount), 'share change', String(after.shares - before.shares), 'fee', String(d.out ? d.fee : BigInt(receipt.gasUsed) * BigInt(receipt.effectiveGasPrice)))
 }
-console.log('PASSED: one DOT and one USDt deposit and one DOT withdrawal,', urls.length, 'RPC endpoint(s),', changes.length, 'altered copies rejected')
+console.log('PASSED: one DOT and one USDt deposit and one DOT withdrawal,', urls.length, 'RPC endpoint(s),', changes.length + 3, 'altered copies rejected')

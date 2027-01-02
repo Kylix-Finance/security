@@ -55,6 +55,16 @@ export async function included(wanted) {
   assert.deepEqual(second, first, 'native block agreement')
 }
 
+// The raw event list of a native block. Both providers must return the same bytes.
+export async function events(hash) {
+  const key = '0x26aa394eea5630e07c48ae0c9558cef780d41e5e16056765bc8461851072c9d7' // System.Events
+  const [first, second] = await Promise.all(['https://polkadot-asset-hub-rpc.polkadot.io', 'https://asset-hub-polkadot-rpc.n.dwellir.com']
+    .map(url => reader(url)('state_getStorage', key, hash)))
+  assert.match(first, /^0x(?:[0-9a-f]{2})+$/)
+  assert.equal(second, first, 'native event agreement')
+  return first
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await included(cases)
   console.log('PASSED: three transaction hashes in matching Hub blocks from two providers')

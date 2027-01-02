@@ -59,6 +59,7 @@ const limitations = [
   'USDC and USDt doubles use finite allowances with a local Core proxy. These examples establish neither live token behavior nor wallet intent. The liquidation example measures a claim, not its later redemption.',
   'The separate local loss test uses 60 price ticks at fixed time, zero reserves, 65 USDC borrowed against 100 USDt and a 40% decline. Outstanding debt can still become a loss.',
   'No human has audited the contract code.',
+  'The contracts revision in the scope is a statement by Kylix. The source is not public. The checks compare the code on Hub with recorded hashes, not with that source.',
   `New loans at Hub block ${live.block}: ${lending.join(', ')}. Other limits apply too.`,
   'In the cases, "allowed" means that the price rule permits the action. Other limits can still refuse it.',
   'In one synthetic case the price falls 40% in one hour, liquidation is down for 60 minutes and lenders lose 18,888 of 200,000. It assumes no buffer, no reserves, payments rounded up to whole units and a second liquidator at minute 61. Real losses could be larger.',

@@ -45,7 +45,9 @@ To check only some of them, add `--require integrity,reproducibility`. Add `--js
 
 Later changes can add more differences, also in `code`. HUB-R0003 describes Kylix when it was assessed, not the app and settings that are live now.
 
-The signed report itself is unchanged. Its files, attestation and Hub records can still be verified. The verifier reports `code` and `configuration` as different and `reproducibility` as unknown for it. Its live tests can no longer be repeated, because they described the earlier lending code. Its original proof files are in the Git tag `HUB-R0003`. `npm run sec-22` with the public app address fails because the browser file is different.
+The signed report itself is unchanged. Its files, attestation and Hub records can still be verified. The verifier reports `code` and `configuration` as different and `reproducibility` as unknown for it. Its live tests can no longer be repeated, because they described the earlier lending code. Its original proof files are in the Git tag `HUB-R0003`. `npm run sec-22` with the public app address, run from the tag `HUB-R0003`, fails because the browser file is different. On the main branch the same command compares the app with a newer record.
+
+**One sentence in HUB-R0002 and HUB-R0003 promises too much.** Case `HUB-SEC-09-TEST` says that rounding stays within one transferable unit in each tested operation. For a liquidation in USDC or USDt the test allows up to three units, 0.000003 in total. The [SEC-09 page](../proofs/sec-09/README.md) describes the limits. The next campaign corrects the sentence.
 
 ## Repeating the second campaign
 

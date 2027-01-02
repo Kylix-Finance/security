@@ -32,9 +32,9 @@ The check reads the transaction, receipt, transfer event and balances at the end
 | [0.1 DOT](https://assethub-polkadot.subscan.io/tx/0x5e7c1885fc3322a1ffb42b1f2172aa87b6d0f659ff9ffbf1a0b90259f388c704) | 25,049,555 | −0.1 and the fee | +0.1 | +0.1 | 0.0183904 |
 | [0.1 USDt](https://assethub-polkadot.subscan.io/tx/0xf37c936a7b27fa358096d56dbdcbef3d81bc16d619f496f3827a1e1252148b6e) | 25,049,631 | −0.1 | +0.1 | +0.1 | 0.024032 |
 
-Hub also returned the 0.01 DOT that it had kept for the USDt approval, because the allowance ended at zero. The same account later withdrew [0.01 DOT](https://assethub-polkadot.subscan.io/tx/0x0adfdd056bbe166e30e19db5b8b90e54bae8322382ae0513edf5f86195a060b3) in block 25,195,278. The contract and the pool cash each fell by 0.01 DOT. The wallet gained 0.017803984 DOT: the 0.01 DOT, plus a returned storage deposit of 0.0132 DOT, minus a fee of 0.005396016 DOT.
+Hub also returned the 0.01 DOT that it had kept for the USDt approval, because the allowance ended at zero. Another account later withdrew its whole deposit of [0.01 DOT](https://assethub-polkadot.subscan.io/tx/0x0adfdd056bbe166e30e19db5b8b90e54bae8322382ae0513edf5f86195a060b3) in block 25,195,278. The contract and the pool cash each fell by 0.01 DOT. The wallet gained 0.017803984 DOT: the 0.01 DOT, plus a returned storage deposit of 0.0132 DOT, minus a fee of 0.005396016 DOT.
 
-Fourteen altered copies must fail. No withdrawal of USDt on Hub has been checked, only local ones, so SEC-21 stays partial. [HUB-R0003](../../reports/HUB-R0003/README.md) includes the two deposits, not the withdrawal.
+The fee and the returned deposit are read from the native events of that block on two providers. Eighteen altered copies must fail. No withdrawal of USDt on Hub has been checked, only local ones, so SEC-21 stays partial. [HUB-R0003](../../reports/HUB-R0003/README.md) includes the two deposits, not the withdrawal.
 
 ## Limits
 

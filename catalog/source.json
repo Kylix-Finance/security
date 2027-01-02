@@ -497,7 +497,7 @@
         "SEC-09"
       ],
       "title": "Rounding",
-      "expected": "Rounding stays within one transferable unit in each tested operation and remainders are accounted for.",
+      "expected": "In each tested deposit, loan, repayment and withdrawal, rounding costs at most one transferable unit. In a tested liquidation it takes at most 0.000003 USDC or USDt, or 0.0000000001 DOT. Losses shared by lenders follow a separate bound. Remainders are accounted for.",
       "evidenceKind": "implementation-fixture",
       "reproducibility": "public",
       "dependsOn": [],

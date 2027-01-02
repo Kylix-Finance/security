@@ -10,7 +10,7 @@ Three upgrades of the lending contract were checked.
 
 At Hub block 24,346,966 the contract that handles lending changed. The three pool records matched the previous block. The pools had no outstanding loans or user deposits. The contract held 10,000 raw units each of USDC and USDt and zero DOT at both blocks. Its recorded authorities, guardians, pause mode and price router also matched.
 
-**What about an existing loan?** We used a local copy of the code that was replaced on 2 January. One account deposited 100 USDC and borrowed 30 USDt from a pool where another account deposited 100 USDt. We switched the copy to the current implementation. The two accounts' positions, pool records, protected seed status, authorities and guardians matched their values immediately before the switch. The new limit on the share of a pool that may be lent starts at zero, so no new loan is possible until it is set.
+**What about an existing loan?** We used a local copy of the code that was replaced on 2 January. One account deposited 100 USDC and borrowed 30 USDt from a pool where another account deposited 100 USDt. We switched the copy to the current implementation. The two accounts' positions, pool records, protected seed status, authorities and guardians matched their values immediately before the switch. The new limit on the share of a pool that may be lent starts at zero. The borrower then asked for another 0.01 USDt and was refused.
 
 ## Repeat the comparison
 

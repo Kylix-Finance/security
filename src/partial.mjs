@@ -8,7 +8,24 @@ import { serviceNames, withoutBaseline } from './services.mjs'
 const root = new URL('../', import.meta.url)
 const read = path => readFileSync(new URL(path, root))
 
-// A new campaign keeps every control and every case of the one before it. A past campaign must be the signed one.
+// A new campaign keeps every control and every case of the one before it. Only the listed sentences may change, to exactly the listed text.
+export function keeps(catalog, prior, reworded = {}) {
+  assert.deepEqual(catalog.controls, prior.controls)
+  for (const old of prior.cases) {
+    const found = catalog.cases.find(c => c.id === old.id)
+    assert.ok(found, old.id)
+    if (old.evidenceKind === 'model') assert.deepEqual(found, old)
+    else {
+      assert.equal(found.fixture.path, old.fixture.path)
+      // Missing evidence may arrive. Evidence may never disappear.
+      const wanted = { ...old, fixture: found.fixture, expected: reworded[old.id] ?? old.expected }
+      if (old.reproducibility === 'unavailable' && found.reproducibility === 'public') wanted.reproducibility = 'public'
+      assert.deepEqual(found, wanted)
+    }
+  }
+}
+
+// A past campaign must be the signed one.
 export function preserve(catalog) {
   const own = campaign(catalog.campaignId)
   assert.ok(own?.strict)
@@ -19,20 +36,7 @@ export function preserve(catalog) {
   const bytes = read(before + 'catalog.json')
   assert.equal(digest(bytes), parseStrict(manifest).catalogDigest)
   const prior = parseStrict(bytes)
-  assert.deepEqual(catalog.controls, prior.controls)
-  for (const old of prior.cases) {
-    const found = catalog.cases.find(c => c.id === old.id)
-    assert.ok(found, old.id)
-    if (old.evidenceKind === 'model') assert.deepEqual(found, old)
-    else {
-      assert.equal(found.fixture.path, old.fixture.path)
-      // Missing evidence may arrive. Evidence may never disappear.
-      const wanted = { ...old, fixture: found.fixture }
-      if (old.reproducibility === 'unavailable' && found.reproducibility === 'public') wanted.reproducibility = 'public'
-      if (own.reworded?.includes(old.id)) wanted.expected = found.expected
-      assert.deepEqual(found, wanted)
-    }
-  }
+  keeps(catalog, prior, own.reworded)
   for (const control of catalog.controls) for (const kind of control.requiredEvidence) {
     assert.ok(catalog.cases.some(c => c.controls.includes(control.id) && c.evidenceKind === kind), control.id + ' ' + kind)
   }

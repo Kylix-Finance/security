@@ -9,7 +9,7 @@ import { reconcile } from '../src/reconcile.mjs'
 import { manifestStub, receiptFor } from './helpers.mjs'
 import { canonical, digest, parseStrict } from '../src/canonical.mjs'
 import { campaign, campaigns, current } from '../src/campaigns.mjs'
-import { authorize, complete, matchesScope, partial, partialLabel, preserve } from '../src/partial.mjs'
+import { authorize, complete, keeps, matchesScope, partial, partialLabel, preserve } from '../src/partial.mjs'
 import { addProofs, checkSuite, lossAmounts, sameProofs } from '../src/proof-run.mjs'
 import { changedServices, compareServices, recoveryEvidence } from '../src/services.mjs'
 import { publicAttempts, replay } from '../src/replay.mjs'
@@ -47,7 +47,12 @@ test('the current campaign preserves old cases and blocks a changed scope or wro
   authorize(scope, { scope: options.scope, report: 'HUB-R9999', sequence: '1' })
   const before = parseStrict(readFileSync(new URL(campaigns.at(-2).catalog, root)))
   const found = id => s => s.cases.find(c => c.id === id)
+  keeps(scope, before, current.reworded)
+  assert.throws(() => keeps(scope, before), 'the new sentences are not allowed without the list')
   for (const mutate of [
+    s => { found('HUB-SEC-11-FUNDED')(s).expected = 'Another sentence' },
+    s => { found('HUB-SEC-09-TEST')(s).expected = found('HUB-SEC-09-TEST')(before).expected },
+    s => { found('HUB-SEC-11-FUNDED')(s).controls = ['SEC-09'] },
     s => { found(before.cases.find(c => c.evidenceKind !== 'model' && c.reproducibility === 'public').id)(s).reproducibility = 'unavailable' },
     s => { found('HUB-SEC-21-DOT')(s).expected = 'Another result' },
     s => { found('HUB-SEC-11-FUNDED')(s).title = 'Another title' },
@@ -55,6 +60,8 @@ test('the current campaign preserves old cases and blocks a changed scope or wro
   ]) {
     const copy = structuredClone(scope)
     mutate(copy)
+    // The rule itself refuses, without help from the comparison with catalog/source.json.
+    assert.throws(() => keeps(copy, before, current.reworded))
     assert.throws(() => preserve(copy))
   }
 })
