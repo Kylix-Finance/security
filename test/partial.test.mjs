@@ -123,7 +123,10 @@ test('the verifier itself withholds a pass from every control with unconfirmed s
       file: path => files[path], provenance: () => true, replay: (c, given) => sameResults(models, given), proofs: (c, given, held) => sameProofs(c, data, given, held),
       now: () => now, deployment: () => ({ block: 25300020, observedAt: now, components: Object.fromEntries(live.map(({ component, category, value }) => [component, { category, value }])) })
     })
-    return ['passed', 'partial', 'pending', 'failed'].map(s => out.coverage.controls.filter(c => c.state === s).map(c => c.id))
+    const found = ['passed', 'partial', 'pending', 'failed'].map(s => out.coverage.controls.filter(c => c.state === s).map(c => c.id))
+    const counts = out.coverage.counts.controlStates
+    assert.deepEqual([counts.passed, counts.partial, counts.pending, counts.failed], found.map(x => x.length))
+    return found
   }
   const dependent = scope.controls.filter(c => c.dependencies.includes('service-configuration')).map(c => c.id)
   const open = await states(known, [...known, ...services(null)])

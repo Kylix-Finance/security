@@ -74,7 +74,7 @@ async function observe(url) {
 // An Ethereum account as Hub's native account, and a native amount. Hub counts DOT in units of 10^-10, Ethereum in 10^-18.
 const account = address => address.slice(2).toLowerCase() + 'ee'.repeat(12)
 const native = wei => Buffer.from((wei / 10n ** 8n).toString(16).padStart(32, '0'), 'hex').reverse().toString('hex')
-// Each event record starts with its phase: 00 and the place of the transaction in the block. So the match is tied to this transaction.
+// Each event record starts with its phase: 00 and the place of the transaction in the block. This searches for exact bytes and does not decode the whole list.
 // Two events of this Hub version: TransactionFeePaid (0b00) with the owner, the fee and no tip, and the storage deposit released from the contract (0a1c5a01).
 function nativeFee(raw, d, owner, place) {
   const at = Buffer.alloc(5)

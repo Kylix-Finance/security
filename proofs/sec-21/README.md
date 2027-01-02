@@ -34,7 +34,7 @@ The check reads the transaction, receipt, transfer event and balances at the end
 
 Hub also returned the 0.01 DOT that it had kept for the USDt approval, because the allowance ended at zero. Another account later withdrew its whole deposit of [0.01 DOT](https://assethub-polkadot.subscan.io/tx/0x0adfdd056bbe166e30e19db5b8b90e54bae8322382ae0513edf5f86195a060b3) in block 25,195,278. The contract and the pool cash each fell by 0.01 DOT. The wallet gained 0.017803984 DOT: the 0.01 DOT, plus a returned storage deposit of 0.0132 DOT, minus a fee of 0.005396016 DOT.
 
-The fee and the returned deposit are read from the native events of this transaction on two providers. Nineteen altered copies must fail. No withdrawal of USDt on Hub has been checked, only local ones, so SEC-21 stays partial. [HUB-R0003](../../reports/HUB-R0003/README.md) includes the two deposits, not the withdrawal.
+The fee and the returned deposit were read from the native events of this transaction. The command looks for the exact bytes of both events, including the place of the transaction in the block, in the event data from two providers. It does not decode the whole event list. Nineteen altered copies must fail. No withdrawal of USDt on Hub has been checked, only local ones, so SEC-21 stays partial. [HUB-R0003](../../reports/HUB-R0003/README.md) includes the two deposits, not the withdrawal.
 
 ## Limits
 
