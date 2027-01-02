@@ -80,7 +80,13 @@ function nativeFee(raw, d, owner, place) {
   const at = Buffer.alloc(5)
   at.writeUInt32LE(place, 1)
   const phase = at.toString('hex')
-  const times = text => raw.split(text).length - 1
+  const bytes = Buffer.from(raw.slice(2), 'hex')
+  const times = text => {
+    const wanted = Buffer.from(text, 'hex')
+    let found = 0
+    for (let i = bytes.indexOf(wanted); i >= 0; i = bytes.indexOf(wanted, i + 1)) found++
+    return found
+  }
   assert.equal(times(phase + '0b00' + account(owner) + native(d.fee) + native(0n)), 1, 'native fee')
   assert.equal(times(phase + '0a1c5a01' + account(core) + native(d.returned)), 1, 'returned deposit')
 }
