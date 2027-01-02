@@ -2,9 +2,9 @@
 
 Tokens have a smallest unit, so Kylix must round. This proof tests **SEC-09**: *rounding stays within approved asset precision, and remainders are accounted for.* It runs the contract code that is live on Polkadot Hub, on your own computer.
 
-**Result on 31 December 2026, on the lending code active since Hub block 25,073,686: every test passed.** In each deposit, loan, repayment and withdrawal, rounding cost the person at most one transferable unit. In the pool's totals, every remainder was in its rounding buffer.
+**Result on 2 January 2027, on the lending code active since Hub block 25,193,713: every test passed.** In each deposit, loan, repayment and withdrawal, rounding cost the person at most one transferable unit. A liquidation has its own limit, shown in the table below. In the pool's totals, every remainder was in its rounding buffer.
 
-[HUB-R0002](../../reports/HUB-R0002/README.md) includes this result for the earlier code. [HUB-R0003](../../reports/HUB-R0003/README.md) includes the new result. The first report [HUB-R0001](../../reports/HUB-R0001/README.md) covered models only.
+[HUB-R0002](../../reports/HUB-R0002/README.md) includes this result for the earlier code. [HUB-R0003](../../reports/HUB-R0003/README.md) includes the result for the code after that. No report includes the result of 2 January yet. The first report [HUB-R0001](../../reports/HUB-R0001/README.md) covered models only.
 
 ## Repeat it
 
@@ -19,7 +19,7 @@ npm run sec-09
 It takes about six minutes, plus the first download. The last line must start with `PASSED`. The command:
 
 1. reads 11 Kylix contracts from the newest final block on Hub, and checks that their code is the reviewed code listed in [core.json](../core.json)
-2. checks that the test uses the same pool settings as Hub. Two things differ: in the test, the caps are open and all three pools are active. The command does not compare those two
+2. checks that the test uses the same pool settings as Hub. Three things differ. In the test, the caps are open and all three pools are active. The command does not compare those two. The test also lets almost a whole pool be lent. The command checks that Hub allows 50%, and [SEC-03](../sec-03/README.md) tests that limit
 3. runs 256 random histories of 40 steps, one fixed history of 5,000 steps, and three tests in which lenders lose everything. After each one, everybody repays and leaves
 4. puts eight rounding bugs into copies of the code, one at a time. The tests must notice each one
 

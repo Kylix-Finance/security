@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { digest, parseStrict } from './canonical.mjs'
 import { checkReport, checkManifest } from './manifest.mjs'
-import { preserve } from './third.mjs'
+import { preserve } from './partial.mjs'
 import { validateCoverage } from './catalog.mjs'
 
 // The manifest that was reviewed and signed on Hub. The page draws no other one.

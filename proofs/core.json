@@ -1,19 +1,19 @@
 {
-  "note": "Lending code active on Hub since the upgrade at block 25073686. SHA-256 of the runtime code, read from two RPCs at the block below.",
-  "block": 25091417,
-  "blockHash": "0x6c580bf1935251ef609d59a65d6def128fd804242773c66fa020cedafa7a2350",
+  "note": "Lending code active on Hub since the upgrade at block 25193713. SHA-256 of the runtime code, read from two RPCs at the block below.",
+  "block": 25204300,
+  "blockHash": "0xea4a1313860e778f47bb5cc0a1ba553961fd5f725617e91210bacf48278693d8",
   "code": {
     "lending-core": {
       "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
       "sha256": "7d5113bedd649386eda02881678007716f01c87e64cd7a41bf04e8d941af5ad6"
     },
     "lending-core-implementation": {
-      "address": "0x6c6a091b7a4937c39399b312ec7ef09cf0c8f216",
-      "sha256": "fd734b2918bb85569dbae03788a7dd1b8211c6132ace8067bab093fed4d05367"
+      "address": "0xb5e080bbf28ca0c9a477a66c3c42b49a8e41bd42",
+      "sha256": "9d1a5b9eed83c9cfa1ae141c69943f04f6f22ecb9cec8d19a8f1f2ae35844e18"
     },
     "core-administration": {
-      "address": "0x2e430f138af08583b5d2376f31a0c27564cd116a",
-      "sha256": "c2b9ef5f7a361b3d852ed254df2cca2ed890088f38989599b9f15a8b29341b79"
+      "address": "0xb6c123c9190331c349cf8a38648c640ed9bc6df3",
+      "sha256": "52bfdb4a067548c5990006f277612b2133b791669f5e6a77679a785f3b1997d7"
     },
     "core-claims": {
       "address": "0xc61b77315cb92cefb0b191ebd75e3109f299ab4b",
@@ -24,16 +24,16 @@
       "sha256": "b96ea6fd6de7029eb33e3ec019fb519a9fd684e9adb6a93e15601072056d9ff3"
     },
     "core-operations": {
-      "address": "0x48da023509d2e117efd4f44b2282cbe4db4b5f22",
-      "sha256": "33828422c0efc1f0da7ace5590a67d48bd93068bb8ead79d0c6114ba78f54b20"
+      "address": "0xd67ccdc51bff4fe377b46ba45a4242ab220bd786",
+      "sha256": "e4d58bdf27c5ae0f35874e88edc88841671ad5c45a98050bca6fd126238dd928"
     },
     "core-preferences": {
-      "address": "0x93d91b6b5a65b82a56e14ff47b91d3b68833ead5",
-      "sha256": "9d1351498af696c95a3f132f1e1178e9948e443843e52c243487add00cdb4099"
+      "address": "0x92e56802c51e52d5979fab2a86184da41b2cfbdc",
+      "sha256": "fbad09a4e2fb6f6a821d19c7f9fb7e8ed8b06bde775bbe26c728f24c0ff911df"
     },
     "core-risk-configuration": {
-      "address": "0xe2bfbca5347b1a29f05274a9a9d93d3d3ed23133",
-      "sha256": "f0c22dc39556886902ab60bccd0ff70e4b70a6fd1dd2e964a6181351a8979b34"
+      "address": "0xc0eafa7f9742681e841d832961edbbc78889bdfd",
+      "sha256": "3b6c4a69a0a28db83335b4657129af0a3b7db24e56142547feb9c77bcf16e88c"
     },
     "core-settlement": {
       "address": "0x3337971e0c9a726f15dd14165b5164d407fb4bdf",

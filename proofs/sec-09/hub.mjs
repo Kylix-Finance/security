@@ -101,7 +101,7 @@ if (!current.endsWith(implementation.slice(2))) stop('Kylix now uses a newer ver
 const router = await call('eth_call', [{ to: core, data: '0x55a29e91' }, block])
 if (`0x${router.slice(-40)}` !== CODE.find(([name]) => name === 'router')[2]) stop('Kylix now uses another price router. This proof is for the older one')
 for (const [name, asset] of Object.entries(POOLS)) {
-  for (const [file, selector] of [['pool', '0xbbe4f6db'], ['seed', '0xb20d46bf'], ['dust', '0x1d0855e4']]) {
+  for (const [file, selector] of [['pool', '0xbbe4f6db'], ['seed', '0xb20d46bf'], ['dust', '0x1d0855e4'], ['share', '0xbc14ee37']]) {
     files[`${file}-${name}`] = await call('eth_call', [{ to: core, data: `${selector}${asset.padStart(64, '0')}` }, block])
   }
 }

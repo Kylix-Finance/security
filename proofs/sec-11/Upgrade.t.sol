@@ -64,5 +64,14 @@ contract UpgradeTest is DepositTest {
         Upgrade(address(core)).upgradeToAndCall(next, "");
         require(vm.load(address(core), SLOT) == bytes32(uint256(uint160(next))), "new implementation");
         require(record() == beforeUpgrade, "accounting or settings changed");
+        // The share of a pool that may be lent is new. It starts at zero, so there are no new loans until governance sets it.
+        require(core.borrowUtilizationLimitPpb(USDC) == 0 && core.borrowUtilizationLimitPpb(USDT) == 0, "the new limit starts at zero");
+        vm.prank(people[0]);
+        (bool ok, bytes memory reason) = address(core).call(
+            abi.encodeCall(core.borrow, (USDT, 10_000, type(uint256).max, "", block.timestamp)));
+        bytes memory expected = abi.encodeWithSignature(
+            "BorrowUtilizationExceeded(address,uint256,uint256,uint32)", USDT, 69_990_000, 30_010_000, 0);
+        require(!ok && keccak256(reason) == keccak256(expected), "a new loan must be refused");
+        require(record() == beforeUpgrade, "records after the refusal");
     }
 }

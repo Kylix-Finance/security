@@ -5,19 +5,20 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { canonical, digest, parseStrict } from './canonical.mjs'
 import { recoveryEvidence } from './services.mjs'
-import { third, preserve } from './third.mjs'
+import { campaign, current } from './campaigns.mjs'
+import { preserve } from './partial.mjs'
 import { suiteBytes } from './suite.mjs'
 
 // This list is local to the reviewed checkout. Never run commands, URLs or paths
 // from a report, including one with a valid signature.
 const root = new URL('../', import.meta.url)
 const read = path => readFileSync(new URL(path, root))
-const browser = parseStrict(read('proofs/sec-22/545c70b7.json'))
+const browser = parseStrict(read('proofs/sec-22/638ea240.json'))
 const recovery = parseStrict(read('proofs/sec-19/observations.json'))
 const kinds = { TEST: 'implementation-fixture', HUB: 'finalized-hub-observation', OPS: 'operator-observation' }
 Object.assign(kinds, { DOT: kinds.HUB, USDT: kinds.HUB, FUNDED: kinds.HUB })
 const tests = {
-  '03': ['borrowLimit'],
+  '03': ['borrowLimit', 'poolShareLimit'],
   '04': ['withdrawDOT', 'withdrawUSDC', 'withdrawUSDt', 'collateralLimit'],
   '05': ['depositDOT', 'depositUSDC', 'depositUSDt'],
   '06': ['dotRefund', 'repayments'],
@@ -39,9 +40,9 @@ const plan = [
 const idOf = ([id, type]) => 'HUB-SEC-' + id + '-' + type
 const actions = { '01': 'valuation', '02': 'priceRecovery', '07': 'liquidation', '08': 'rejectedTransfer', '12': 'allowances', '21': 'movements', '23': 'otherDepositor' }
 const pendingId = 'HUB-SEC-19-SERVICES'
-// Finalized records that exist since 29 and 30 December.
-const fundedId = 'HUB-SEC-11-FUNDED'
-const assetIds = { DOT: 'HUB-SEC-21-DOT', USDt: 'HUB-SEC-21-USDT' }
+// Finalized records since 29 December, in the order in which the proofs print them.
+const fundedIds = ['HUB-SEC-11-FUNDED', 'HUB-SEC-11-FUNDED-2']
+const assetIds = { 'DOT deposit': 'HUB-SEC-21-DOT', 'USDt deposit': 'HUB-SEC-21-USDT', 'DOT withdrawal': 'HUB-SEC-21-DOT-OUT' }
 const operatorFiles = new Map([
   [pendingId, 'evidence/recovery.json'],
   ['HUB-SEC-02-OPS', 'evidence/outage.json']
@@ -54,27 +55,28 @@ function operatorEvidence(c) {
 }
 
 export const second = 'HUB-CHECK-2'
-export const firstManifest = '63968178b5ed9826a34f9e50eb3bbe2ff573d9c90cf51360ee76fc7482685c26'
+export const firstManifest = campaign(second).previous
 export const browserComponent = { component: 'browser-wasm', category: 'wallet-build', value: browser.builtBrowser }
 
+// The signed catalog of a past campaign fixes every case, and it must name the kept list of proof files. The files here belong to newer code.
+export function checkPast(catalog, kept = read(campaign(catalog.campaignId).suite)) {
+  assert.equal(digest(canonical(catalog)), campaign(catalog.campaignId).catalogDigest)
+  for (const c of catalog.cases) if (c.evidenceKind !== 'model') assert.deepEqual(c.fixture, { path: 'evidence/suite.json', sha256: digest(kept), size: kept.length })
+}
+
 export function checkSuite(catalog) {
-  const historical = catalog.campaignId === second
-  const input = historical ? read('evidence/second.json').toString() : suiteBytes()
-  if (historical) {
-    assert.equal(digest(canonical(catalog)), '217a0df929898157c8d5ca6ec2d933a9416bfe23a75ce78d629ccfa96ad1f6dc')
-    // The proof files of HUB-R0002 are in the Git tag HUB-R0002. The files here belong to the code that replaced it.
-  } else {
-    preserve(catalog)
-    assert.equal(input, read('evidence/suite.json').toString(), 'Rebuild and review the proof suite after a change')
-  }
-  const cases = catalog.cases.filter(c => c.evidenceKind !== 'model' && (historical || c.reproducibility === 'public' || operatorFiles.has(c.id)))
-  assert.deepEqual(cases.map(c => c.id).sort(), [...plan.map(idOf), ...(historical ? [pendingId] : operatorFiles.keys()), ...(historical ? [] : [fundedId, ...Object.values(assetIds), ...[...Object.keys(actions), '20'].map(id => idOf([id, 'TEST']))])].sort(), 'Unexpected proof selection')
+  const own = campaign(catalog.campaignId)
+  if (own && own !== current) return checkPast(catalog)
+  preserve(catalog)
+  const input = suiteBytes()
+  assert.equal(input, read('evidence/suite.json').toString(), 'Rebuild and review the proof suite after a change')
+  const cases = catalog.cases.filter(c => c.evidenceKind !== 'model' && (c.reproducibility === 'public' || operatorFiles.has(c.id)))
+  assert.deepEqual(cases.map(c => c.id).sort(), [...plan.map(idOf), ...operatorFiles.keys(), ...fundedIds, ...Object.values(assetIds), ...[...Object.keys(actions), '20'].map(id => idOf([id, 'TEST']))].sort(), 'Unexpected proof selection')
   for (const c of cases) {
     const [, , id, type] = c.id.split('-')
     assert.deepEqual(c.controls, ['SEC-' + id])
     assert.equal(c.evidenceKind, type === 'SERVICES' ? kinds.OPS : kinds[type])
-    if (!historical && operatorFiles.has(c.id)) operatorEvidence(c)
-    else assert.equal(c.reproducibility, c.id === pendingId ? 'unavailable' : 'public')
+    if (operatorFiles.has(c.id)) operatorEvidence(c)
     assert.deepEqual(c.fixture, { path: 'evidence/suite.json', sha256: digest(input), size: Buffer.byteLength(input) })
   }
 }
@@ -169,7 +171,8 @@ export function observations(runOne) {
 
 export async function runProofs(catalog) {
   checkSuite(catalog)
-  if (catalog.campaignId === second) throw new Error('HUB-R0002 covers the lending code before the upgrade at Hub block 25073686. Its live proofs cannot be repeated on the current code')
+  const { report, until } = campaign(catalog.campaignId)
+  if (until) throw new Error(report + ' covers the lending code before the upgrade at Hub block ' + until + '. Its live proofs cannot be repeated on the current code')
   const logs = await runAll(['03', '09', 'loss', 'third', 'providers', 'assets', ...new Set(plan.map(([id]) => id).filter(id => !['03', '09'].includes(id)))])
   return collectExamples(catalog, id => {
     assert.ok(logs.has(id), 'Proof did not run: ' + id)
@@ -181,13 +184,13 @@ export function collectExamples(catalog, runOne) {
   const logs = new Map()
   const once = id => { if (!logs.has(id)) logs.set(id, runOne(id)); return logs.get(id) }
   const data = observations(once)
-  if (catalog.campaignId === third) {
-    const upgrade = once('11').match(/^Funded upgrade at block (\d+) (0x[0-9a-f]{64}) cash USDC (\d+) USDt (\d+) DOT (\d+) unchanged$/m)
-    assert.ok(upgrade, 'Missing funded upgrade')
-    data.set(fundedId, { height: Number(upgrade[1]), transaction: upgrade[2], cashRaw: { USDC: upgrade[3], USDt: upgrade[4], DOT: upgrade[5] } })
-    const deposits = [...once('assets').matchAll(/^(DOT|USDt) deposit at block (\d+) (0x[0-9a-f]{64}) raw amount (\d+) share change (\d+) fee (\d+)$/gm)]
-    assert.deepEqual(deposits.map(m => m[1]), ['DOT', 'USDt'])
-    for (const [, name, height, transaction, amount, shares, fee] of deposits) data.set(assetIds[name], { height: Number(height), transaction, amount, shares, fee })
+  if (catalog.campaignId === current.id) {
+    const upgrades = [...once('11').matchAll(/^Funded upgrade at block (\d+) (0x[0-9a-f]{64}) cash USDC (\d+) USDt (\d+) DOT (\d+) unchanged$/gm)]
+    assert.equal(upgrades.length, fundedIds.length, 'Missing funded upgrade')
+    for (const [i, [, height, transaction, USDC, USDt, DOT]] of upgrades.entries()) data.set(fundedIds[i], { height: Number(height), transaction, cashRaw: { USDC, USDt, DOT } })
+    const moved = [...once('assets').matchAll(/^(DOT deposit|USDt deposit|DOT withdrawal) at block (\d+) (0x[0-9a-f]{64}) raw amount (\d+) share change (-?\d+) fee (\d+)$/gm)]
+    assert.deepEqual(moved.map(m => m[1]), Object.keys(assetIds))
+    for (const [, name, height, transaction, amount, shares, fee] of moved) data.set(assetIds[name], { height: Number(height), transaction, amount, shares, fee })
     for (const c of catalog.cases.filter(c => operatorFiles.has(c.id))) {
       const record = operatorEvidence(c)
       if (record !== null) data.set(c.id, record)

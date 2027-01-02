@@ -1,44 +1,44 @@
 {
-  "date": "2026-12-31",
-  "browser": "d5d572a16dde800bf164012ea0882ece6a3400ed58a6960e563f3d7a7ffabbd1",
-  "revision": "545c70b79566997fb7cc17dadb59af6948067625",
-  "serviceActive": "2026-12-30T15:10:25Z",
-  "afterReleaseCheck": "2026-12-31T00:48:32Z",
+  "date": "2027-01-02",
+  "browser": "aa0b888a02591c6640800115f2b9399e0064534fe0e150c1fc5407f984b4c1bc",
+  "revision": "638ea240768f890d70d2414d87150b05cfc953e7",
+  "serviceActive": "2027-01-02T11:03:16Z",
+  "afterReleaseCheck": "2027-01-02T11:07:29Z",
   "releaseCheck": "passed",
   "cases": [
     {
       "scenario": "offline",
-      "restoredMs": 4957,
+      "restoredMs": 5329,
       "initialWalletEnabled": false,
       "initialSnapshots": 0,
-      "afterBlock": 25074207,
+      "afterBlock": 25193915,
       "afterWalletEnabled": true,
       "walletCalls": 0
     },
     {
       "scenario": "runtime-offline",
-      "restoredMs": 5429,
+      "restoredMs": 5315,
       "initialWalletEnabled": false,
       "initialSnapshots": 0,
-      "afterBlock": 25074207,
+      "afterBlock": 25193915,
       "afterWalletEnabled": true,
       "walletCalls": 0
     },
     {
       "scenario": "manifest-offline",
-      "restoredMs": 3911,
+      "restoredMs": 4814,
       "initialWalletEnabled": false,
       "initialSnapshots": 0,
-      "afterBlock": 25074207,
+      "afterBlock": 25193915,
       "afterWalletEnabled": true,
       "walletCalls": 0
     },
     {
       "scenario": "manifest-throttled",
-      "restoredMs": 13497,
+      "restoredMs": 14845,
       "initialWalletEnabled": false,
       "initialSnapshots": 0,
-      "afterBlock": 25074207,
+      "afterBlock": 25193915,
       "afterWalletEnabled": true,
       "walletCalls": 0
     }
@@ -50,15 +50,15 @@
     },
     {
       "requester": "chart",
-      "ms": 1666
+      "ms": 257
     },
     {
       "requester": "chart",
-      "ms": 1671
+      "ms": 257
     },
     {
       "requester": "app",
-      "ms": 15248
+      "ms": 15031
     }
   ]
 }

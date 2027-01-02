@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 
 const load = file => JSON.parse(readFileSync(new URL(file, import.meta.url)))
 const record = load('./observations.json')
-const release = load('../sec-22/545c70b7.json')
+const release = load('../sec-22/638ea240.json')
 
 function check(r) {
   assert.equal(r.revision, release.source, 'release revision')
@@ -15,7 +15,7 @@ function check(r) {
   for (const c of r.cases) {
     assert.equal(c.initialWalletEnabled, false, 'wallet before recovery')
     assert.equal(c.initialSnapshots, 0, 'snapshot before recovery')
-    assert.equal(c.afterBlock, 25074207, 'replayed block')
+    assert.equal(c.afterBlock, 25193915, 'replayed block')
     assert.equal(c.afterWalletEnabled, true, 'wallet after recovery')
     assert.equal(c.walletCalls, 0, 'wallet calls')
     const timeout = c.scenario === 'manifest-throttled' ? 20000 : 10000
@@ -39,7 +39,7 @@ for (const [label, change] of [
   ['replayed block', r => { r.cases[1].afterBlock++ }],
   ['recovery time', r => { r.cases[2].restoredMs = 10001 }],
   ['retry delay', r => { r.throttleReads[3].ms = 11999 }],
-  ['two chart requests', r => { r.throttleReads.splice(2, 0, { requester: 'chart', ms: 1670 }) }],
+  ['two chart requests', r => { r.throttleReads.splice(2, 0, { ...r.throttleReads[1] }) }],
   ['release result', r => { r.releaseCheck = 'incomplete' }],
 ]) {
   const copy = structuredClone(record)

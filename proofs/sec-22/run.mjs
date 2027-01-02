@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
 const digest = data => createHash('sha256').update(data).digest('hex')
-const record = JSON.parse(readFileSync(new URL('545c70b7.json', import.meta.url)))
+const record = JSON.parse(readFileSync(new URL('638ea240.json', import.meta.url)))
 const fields = [
   ['source', 'browserRevision'],
   ['committedLock', 'lock'],
@@ -14,7 +14,7 @@ const fields = [
 ]
 
 function check(r, downloaded) {
-  assert.equal(r.files, 49, 'package size')
+  assert.equal(r.files, 48, 'package size')
   for (const [first, ...copies] of fields) {
     assert.match(r[first], first === 'source' ? /^[a-f0-9]{40}$/ : /^[a-f0-9]{64}$/)
     for (const name of copies) assert.equal(r[name], r[first], name)

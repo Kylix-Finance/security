@@ -12,6 +12,9 @@ const policy = load('../policy/hub-deployment.json')
 const report = load('../reports/HUB-R0001/data/manifest.json')
 const rule = name => policy.reads.find(r => r.component === name)
 const timelock = rule('code-timelock-controller').address
+// HUB-R0001 recorded 48 hours. The delay has been one hour since this Hub block.
+const shortened = 25172171
+const delay = '0x' + word(3600)
 const expected = name => report.release.find(r => r.component === name).value
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 const keccak = data => '0x' + Buffer.from(keccak_256(data)).toString('hex')
@@ -32,9 +35,8 @@ async function authorities(read) {
 function verifyRoles(values) {
   const roles = report.release.filter(x => x.category === 'authorities')
   assert.equal(roles.length, 18)
-  for (const role of roles) assert.equal(values[role.component], role.value, role.component)
+  for (const role of roles) assert.equal(values[role.component], role.component === 'timelock-delay' ? delay : role.value, role.component)
   assert.equal(values['core-authorities'].slice(2, 66), word(timelock))
-  assert.equal(BigInt(values['timelock-delay']), 172800n)
 }
 
 export async function current(read) {
@@ -50,6 +52,8 @@ export async function current(read) {
     const altered = { ...values, [key]: '0x' + word(0) }
     assert.throws(() => verifyRoles(altered), e => e.code === 'ERR_ASSERTION' && e.message.split('\n')[0] === key)
   }
+  const minimum = height => call(read, timelock, rule('timelock-delay').data, hex(height))
+  assert.deepEqual([await minimum(shortened - 1), await minimum(shortened)], ['0x' + word(172800), delay], 'block of the shorter delay')
   assert.equal((await read('eth_getBlockByNumber', block, false)).hash, hash)
   console.log('18 authority readings and timelock code matched. Three altered records rejected.')
 }

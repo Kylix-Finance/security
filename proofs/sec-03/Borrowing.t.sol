@@ -34,4 +34,22 @@ contract BorrowingTest is DepositTest {
         require(!ok && keccak256(reason) == keccak256(expected), "capacity refusal");
         require(records() == beforeRequest, "records after refusal");
     }
+
+    // On Hub new loans may use at most half of a pool. settingsAreTheLiveOnes compares that share with Hub.
+    function test_poolShareLimit() public {
+        core.setBorrowUtilizationLimitPpb(USDC, 500_000_000);
+        deposit(USDC, people[1], 100e6);
+        deposit(USDT, people[0], 100e6);
+        vm.prank(people[0]);
+        core.borrow(USDC, 50e6, type(uint256).max, "", block.timestamp);
+        require(core.getPosition(people[0], USDC).debtShares == 50e24 && core.accountRisk(people[0], "").headroom != 0, "half of the pool");
+        bytes32 beforeRequest = records();
+        vm.prank(people[0]);
+        (bool ok, bytes memory reason) = address(core).call(
+            abi.encodeCall(core.borrow, (USDC, 10_000, type(uint256).max, "", block.timestamp)));
+        bytes memory expected = abi.encodeWithSignature(
+            "BorrowUtilizationExceeded(address,uint256,uint256,uint32)", USDC, 49_990_000, 50_010_000, 500_000_000);
+        require(!ok && keccak256(reason) == keccak256(expected), "pool share refusal");
+        require(records() == beforeRequest, "records after refusal");
+    }
 }

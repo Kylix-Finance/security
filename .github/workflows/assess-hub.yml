@@ -3,9 +3,9 @@ name: Assess Hub
 on:
   workflow_dispatch:
     inputs:
-      report: { description: "Report ID HUB-R0003", required: true }
-      sequence: { description: "Report number 3", required: true }
-      previous: { description: "Digest of the signed HUB-R0002 manifest", required: true }
+      report: { description: "Report ID HUB-R0004", required: true }
+      sequence: { description: "Report number 4", required: true }
+      previous: { description: "Digest of the signed HUB-R0003 manifest", required: true }
       scope: { description: "Catalog digest already published on Hub", required: true }
 permissions: {}
 concurrency: { group: assess-hub, cancel-in-progress: false }
@@ -30,7 +30,7 @@ jobs:
           SCOPE: ${{ inputs.scope }}
           RUN: ${{ github.run_id }}-${{ github.run_attempt }}
         run: |
-          test "$REPORT" = HUB-R0003
+          test "$REPORT" = HUB-R0004
           args=(--out release --report "$REPORT" --sequence "$SEQUENCE" --scope "$SCOPE" --run "$RUN" --revision "$GITHUB_SHA" --eth-rpc https://eth-rpc.polkadot.io)
           if [ -n "$PREVIOUS" ]; then args+=(--previous "$PREVIOUS"); fi
           node src/assess.mjs "${args[@]}"

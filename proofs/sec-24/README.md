@@ -30,6 +30,6 @@ With Node 22.22.3, from the repository root run
 npm ci --ignore-scripts && npm run sec-24
 ```
 
-Linux x64 downloads checked test tools. Install Foundry first on other systems. No account or key is required. See [the authority check](../sec-10/README.md) for the additional Ethereum provider option. A passing run ends with `PASSED` and requires the current authority and mode readings to match HUB-R0001. A changed mode requires a fresh assessment.
+Linux x64 downloads checked test tools. Install Foundry first on other systems. No account or key is required. See [the authority check](../sec-10/README.md) for the additional Ethereum provider option. A passing run ends with `PASSED` and requires the current authority and mode readings to match HUB-R0001, with the minimum delay now one hour. A changed mode requires a fresh assessment.
 
 This covers the listed actions only. It relies on provider responses and cannot tell you how long a future halt will last. This evidence is included in [HUB-R0002](../../reports/HUB-R0002/README.md). No human audited the code.
