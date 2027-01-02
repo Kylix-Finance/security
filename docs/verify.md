@@ -40,7 +40,7 @@ To check only some of them, add `--require integrity,reproducibility`. Add `--js
 - The browser file of the public app changed later that day, and again on 1 January 2027. The report recorded the file with SHA-256 `d5d572a16dde800bf164012ea0882ece6a3400ed58a6960e563f3d7a7ffabbd1`.
 - The minimum governance delay was changed from 48 hours to one hour at Hub block 25,172,171 on 1 January 2027.
 - The lending code was replaced at Hub block 25,193,713 on 2 January 2027. The new code limits new loans to a share of each pool.
-- At Hub block 25,204,097 on 2 January 2027 the borrow caps of USDC, DOT and USDt were raised from zero, and so was the share of each pool that may be lent. The share is 50%. Before that, both settings refused every new loan.
+- At Hub block 25,204,097 on 2 January 2027 the borrow caps of USDC, DOT and USDt were raised from zero, and so was the share of each pool that may be lent. The share is 50%. Both settings were zero at the preceding block.
 - The browser file changed once more on 2 January 2027.
 
 Later changes can add more differences, also in `code`. HUB-R0003 describes Kylix when it was assessed, not the app and settings that are live now.

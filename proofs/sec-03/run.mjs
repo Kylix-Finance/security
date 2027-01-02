@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { fixture } from '../accounting.mjs'
 import { core, hex, reader, urls, word } from '../hub-usdc.mjs'
 
-// Governance set a borrow cap and the share of each pool that may be lent in this block. Both were zero one block earlier, which refuses every new loan.
+// Governance set a borrow cap and the share of each pool that may be lent in this block. Both were zero one block earlier.
 const opened = 25204097
 const read = reader(urls[0])
 for (const [name, asset] of [['USDC', '0x0000053900000000000000000000000001200000'], ['USDt', '0x000007c000000000000000000000000001200000'], ['DOT', '0x' + '0'.repeat(40)]]) {
