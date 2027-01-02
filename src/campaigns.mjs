@@ -21,7 +21,7 @@ export const campaigns = [
     // The only sentences that may differ from HUB-R0003, with their exact new text.
     // SEC-09 promised one unit for every operation, but the test allows a liquidation more. SEC-11 said "the current code" and now names the block.
     reworded: {
-      'HUB-SEC-09-TEST': 'In each tested deposit, loan, repayment and withdrawal, rounding costs at most one transferable unit. In a tested liquidation it takes at most 0.000003 USDC or USDt, or 0.0000000001 DOT. Losses shared by lenders follow a separate bound. Remainders are accounted for.',
+      'HUB-SEC-09-TEST': 'In each tested deposit, loan, repayment and withdrawal, rounding costs at most one transferable unit. In a tested liquidation that leaves collateral behind, it takes at most 0.000003 USDC or USDt, or 0.0000000001 DOT. When all collateral is taken, the collateral received is checked but not against this limit. Losses shared by lenders follow a separate bound. Remainders are accounted for.',
       'HUB-SEC-11-FUNDED': 'In the upgrade at Hub block 25073686, the pool records, contract balances, selected authorities and the position of the only depositor in three pools agree before and after.'
     }
   }

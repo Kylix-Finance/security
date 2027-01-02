@@ -58,15 +58,15 @@ export const second = 'HUB-CHECK-2'
 export const firstManifest = campaign(second).previous
 export const browserComponent = { component: 'browser-wasm', category: 'wallet-build', value: browser.builtBrowser }
 
+// The signed catalog of a past campaign fixes every case, and it must name the kept list of proof files. The files here belong to newer code.
+export function checkPast(catalog, kept = read(campaign(catalog.campaignId).suite)) {
+  assert.equal(digest(canonical(catalog)), campaign(catalog.campaignId).catalogDigest)
+  for (const c of catalog.cases) if (c.evidenceKind !== 'model') assert.deepEqual(c.fixture, { path: 'evidence/suite.json', sha256: digest(kept), size: kept.length })
+}
+
 export function checkSuite(catalog) {
   const own = campaign(catalog.campaignId)
-  if (own && own !== current) {
-    // The signed catalog fixes every case. It must name the kept list of proof files. The files here belong to newer code.
-    assert.equal(digest(canonical(catalog)), own.catalogDigest)
-    const kept = read(own.suite)
-    for (const c of catalog.cases) if (c.evidenceKind !== 'model') assert.deepEqual(c.fixture, { path: 'evidence/suite.json', sha256: digest(kept), size: kept.length })
-    return
-  }
+  if (own && own !== current) return checkPast(catalog)
   preserve(catalog)
   const input = suiteBytes()
   assert.equal(input, read('evidence/suite.json').toString(), 'Rebuild and review the proof suite after a change')

@@ -53,6 +53,8 @@ export async function included(wanted) {
   const first = await observe('https://polkadot-asset-hub-rpc.polkadot.io', wanted)
   const second = await observe('https://asset-hub-polkadot-rpc.n.dwellir.com', wanted)
   assert.deepEqual(second, first, 'native block agreement')
+  // The place of each transaction in its native block.
+  return first.map((block, i) => block.extrinsics.findIndex(x => transactionHash(x) === wanted[i][1]))
 }
 
 // The raw event list of a native block. Both providers must return the same bytes.

@@ -12,7 +12,8 @@ const policy = load('../policy/hub-deployment.json')
 const report = load('../reports/HUB-R0001/data/manifest.json')
 const rule = name => policy.reads.find(r => r.component === name)
 const timelock = rule('code-timelock-controller').address
-// HUB-R0001 recorded 48 hours. The delay has been one hour since Hub block 25172171.
+// HUB-R0001 recorded 48 hours. The delay has been one hour since this Hub block.
+const shortened = 25172171
 const delay = '0x' + word(3600)
 const expected = name => report.release.find(r => r.component === name).value
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -51,6 +52,8 @@ export async function current(read) {
     const altered = { ...values, [key]: '0x' + word(0) }
     assert.throws(() => verifyRoles(altered), e => e.code === 'ERR_ASSERTION' && e.message.split('\n')[0] === key)
   }
+  const minimum = height => call(read, timelock, rule('timelock-delay').data, hex(height))
+  assert.deepEqual([await minimum(shortened - 1), await minimum(shortened)], ['0x' + word(172800), delay], 'block of the shorter delay')
   assert.equal((await read('eth_getBlockByNumber', block, false)).hash, hash)
   console.log('18 authority readings and timelock code matched. Three altered records rejected.')
 }

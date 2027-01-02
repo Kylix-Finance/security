@@ -63,7 +63,7 @@ export function reconcile(dir, reportId, state) {
     if (state.drift.unconfirmed.length && !accepted) wait('unconfirmed controls', 'operators', `Provide evidence for ${state.drift.unconfirmed.join(', ')}`)
   }
   if (strict && !accepted && (!complete(v) || v.manifestDigest !== entry.artifact)) {
-    wait('third campaign', 'release owner', 'Repeat all verification dimensions against the archived manifest. A report with gaps must name each one in its label')
+    wait('verification of ' + reportId, 'release owner', 'Repeat all verification dimensions against the archived manifest. A report with gaps must name each one in its label')
   }
   const f = state.findings
   if (!f) wait('findings', 'release owner', 'Reconcile the register of findings')

@@ -13,4 +13,4 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run sec-03
 ```
 
-The command also reads the limit on Hub before and at block 25,204,097. It was zero, and then 50% in all three pools. Expect the settings check and both local examples to pass. The command reads finalized Hub code and runs it locally with invented accounts, tokens, prices and open caps. It sends no live transaction. A matching finalized loan record is still required for SEC-03. No human audited the code. This example is outside HUB-R0001.
+The command also reads two settings on Hub at block 25,204,096 and at block 25,204,097. The borrow cap and this share were both zero, and then both above zero in all three pools, with a share of 50%. The pools were active at both blocks. Expect the settings check and both local examples to pass. The command reads finalized Hub code and runs it locally with invented accounts, tokens, prices and open caps. It sends no live transaction. A matching finalized loan record is still required for SEC-03. No human audited the code. This example is outside HUB-R0001.

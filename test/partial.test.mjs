@@ -8,11 +8,13 @@ import { checkHistory } from '../src/history.mjs'
 import { reconcile } from '../src/reconcile.mjs'
 import { manifestStub, receiptFor } from './helpers.mjs'
 import { canonical, digest, parseStrict } from '../src/canonical.mjs'
+import { buildManifest } from '../src/manifest.mjs'
+import { verifyEvidence } from '../src/verify-core.mjs'
 import { campaign, campaigns, current } from '../src/campaigns.mjs'
 import { authorize, complete, keeps, matchesScope, partial, partialLabel, preserve } from '../src/partial.mjs'
-import { addProofs, checkSuite, lossAmounts, sameProofs } from '../src/proof-run.mjs'
+import { addProofs, browserComponent, checkPast, checkSuite, lossAmounts, sameProofs } from '../src/proof-run.mjs'
 import { changedServices, compareServices, recoveryEvidence } from '../src/services.mjs'
-import { publicAttempts, replay } from '../src/replay.mjs'
+import { publicAttempts, replay, sameResults } from '../src/replay.mjs'
 import { attemptsDigest, validateCoverage } from '../src/catalog.mjs'
 import { chart, thirdPage } from '../src/third-page.mjs'
 
@@ -26,6 +28,9 @@ test('past campaigns keep their signed scope and their list of proof files', () 
     assert.equal(digest(bytes), own.catalogDigest)
     assert.equal(catalog.campaignId, own.id)
     checkSuite(catalog)
+    const kept = readFileSync(new URL(own.suite, root))
+    checkPast(catalog, kept)
+    assert.throws(() => checkPast(catalog, Buffer.concat([kept, Buffer.from(' ')])), /sha256/)
     const copy = structuredClone(catalog)
     copy.cases.at(-1).reproducibility = copy.cases.at(-1).reproducibility === 'public' ? 'unavailable' : 'public'
     assert.throws(() => checkSuite(copy))
@@ -64,6 +69,70 @@ test('the current campaign preserves old cases and blocks a changed scope or wro
     assert.throws(() => keeps(copy, before, current.reworded))
     assert.throws(() => preserve(copy))
   }
+})
+
+test('the verifier refuses an official report with another ID, number, history or approval than its campaign', async () => {
+  const time = '2027-01-02T18:00:00Z', models = replay(root).attempts
+  const verify = async ({ catalog = scope, ...facts } = {}) => {
+    const { attempts, outputs } = publicAttempts(catalog, structuredClone(models), time)
+    addProofs(catalog, new Map(catalog.cases.filter(c => c.evidenceKind !== 'model' && c.reproducibility === 'public').map(c => [c.id, { example: c.id }])), attempts, outputs)
+    const catalogBytes = Buffer.from(canonical(catalog))
+    const files = { ...outputs, 'catalog.json': catalogBytes,
+      'results.json': Buffer.from(canonical({ schemaVersion: 1, campaignId: catalog.campaignId, catalogDigest: digest(catalogBytes), attempts })) }
+    const manifest = buildManifest({
+      files, reportId: current.report, sequence: current.sequence, previousManifestDigest: current.previous,
+      run: { startBlock: 25300000, endBlock: 25300010 }, release: [browserComponent],
+      sourceRevision: 'c'.repeat(40), runIds: ['example'], observedAt: time,
+      validUntil: '2027-01-20T18:00:00Z', limitations: ['Test data only.'], ...facts
+    })
+    return (await verifyEvidence(manifest, parseStrict(readFileSync(new URL('policy/trust.json', root))), { file: path => files[path] })).dimensions.integrity
+  }
+  const old = campaigns.at(-2)
+  assert.equal((await verify()).status, 'match')
+  assert.equal((await verify({ reportId: 'HUB-R9999', sequence: 1, previousManifestDigest: null })).status, 'match')
+  for (const facts of [
+    { reportId: old.report }, { reportId: old.report, sequence: old.sequence, previousManifestDigest: old.previous },
+    { reportId: 'HUB-R0005' }, { reportId: 'HUB-R0002' }, { sequence: old.sequence }, { sequence: current.sequence + 1 },
+    { previousManifestDigest: old.previous }, { previousManifestDigest: '0'.repeat(64) },
+    { catalog: { ...structuredClone(scope), expiry: { ...scope.expiry, approval: 'proposed' } } },
+    { catalog: { ...structuredClone(scope), campaignId: old.id } }, { catalog: { ...structuredClone(scope), campaignId: 'HUB-CHECK-2' } }
+  ]) {
+    const { status, reason } = await verify(facts)
+    assert.deepEqual([status, reason], ['mismatch', 'Wrong or unapproved campaign'], Object.keys(facts) + ' ' + (facts.reportId ?? facts.sequence ?? ''))
+  }
+})
+
+test('the verifier itself withholds a pass from every control with unconfirmed service settings', async () => {
+  const time = '2027-01-02T18:00:00Z', policy = parseStrict(readFileSync(new URL('policy/hub-deployment.json', root)))
+  const models = replay(root).attempts, { attempts, outputs } = publicAttempts(scope, structuredClone(models), time)
+  const data = new Map(scope.cases.filter(c => c.evidenceKind !== 'model' && c.reproducibility === 'public').map(c => [c.id, { example: c.id }]))
+  addProofs(scope, data, attempts, outputs)
+  const files = { ...outputs, 'catalog.json': Buffer.from(canonical(scope)),
+    'results.json': Buffer.from(canonical({ schemaVersion: 1, campaignId: scope.campaignId, catalogDigest: options.scope, attempts })) }
+  const known = [...policy.reads.map(r => ({ component: r.component, category: r.category, value: '0x01' })), browserComponent]
+  const names = ['oracle-a', 'oracle-b', 'api', 'rewards', 'staking', 'worker', 'web'].map(r => 'service-' + r)
+  const services = value => names.map(component => ({ component, category: 'service-configuration', value }))
+  const states = async (release, live) => {
+    const manifest = buildManifest({
+      files, reportId: current.report, sequence: current.sequence, previousManifestDigest: current.previous,
+      run: { startBlock: 25300000, endBlock: 25300010 }, release, sourceRevision: 'c'.repeat(40), runIds: ['example'],
+      observedAt: time, validUntil: '2027-01-20T18:00:00Z', limitations: ['Test data only.']
+    })
+    const now = Date.parse(time) / 1000 + 60
+    const out = await verifyEvidence(manifest, parseStrict(readFileSync(new URL('policy/trust.json', root))), {
+      file: path => files[path], provenance: () => true, replay: (c, given) => sameResults(models, given), proofs: (c, given, held) => sameProofs(c, data, given, held),
+      now: () => now, deployment: () => ({ block: 25300020, observedAt: now, components: Object.fromEntries(live.map(({ component, category, value }) => [component, { category, value }])) })
+    })
+    return ['passed', 'partial', 'pending', 'failed'].map(s => out.coverage.controls.filter(c => c.state === s).map(c => c.id))
+  }
+  const dependent = scope.controls.filter(c => c.dependencies.includes('service-configuration')).map(c => c.id)
+  const open = await states(known, [...known, ...services(null)])
+  const confirmed = await states([...known, ...services('a'.repeat(64))], [...known, ...services('a'.repeat(64))])
+  assert.deepEqual(open.map(x => x.length), [11, 8, 5, 0])
+  const withheld = confirmed[0].filter(id => !open[0].includes(id))
+  assert.ok(withheld.length > 0)
+  assert.ok(withheld.every(id => dependent.includes(id)))
+  assert.ok(open[0].every(id => !dependent.includes(id)))
 })
 
 test('missing cases remain pending and auxiliary files cannot earn credit alone', () => {

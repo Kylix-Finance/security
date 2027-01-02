@@ -40,14 +40,14 @@ To check only some of them, add `--require integrity,reproducibility`. Add `--js
 - The browser file of the public app changed later that day, and again on 1 January 2027. The report recorded the file with SHA-256 `d5d572a16dde800bf164012ea0882ece6a3400ed58a6960e563f3d7a7ffabbd1`.
 - The minimum governance delay was changed from 48 hours to one hour at Hub block 25,172,171 on 1 January 2027.
 - The lending code was replaced at Hub block 25,193,713 on 2 January 2027. The new code limits new loans to a share of each pool.
-- Borrowing opened for USDC, DOT and USDt at Hub block 25,204,097 on 2 January 2027. New loans may use at most half of a pool.
+- New loans became possible for USDC, DOT and USDt at Hub block 25,204,097 on 2 January 2027. The borrow cap of each pool and the share of it that may be lent were raised from zero. The share is 50%.
 - The browser file changed once more on 2 January 2027.
 
 Later changes can add more differences, also in `code`. HUB-R0003 describes Kylix when it was assessed, not the app and settings that are live now.
 
 The signed report itself is unchanged. Its files, attestation and Hub records can still be verified. The verifier reports `code` and `configuration` as different and `reproducibility` as unknown for it. Its live tests can no longer be repeated, because they described the earlier lending code. Its original proof files are in the Git tag `HUB-R0003`. `npm run sec-22` with the public app address, run from the tag `HUB-R0003`, fails because the browser file is different. On the main branch the same command compares the app with a newer record.
 
-**One sentence in HUB-R0002 and HUB-R0003 promises too much.** Case `HUB-SEC-09-TEST` says that rounding stays within one transferable unit in each tested operation. For a liquidation in USDC or USDt the test allows up to three units, 0.000003 in total. The [SEC-09 page](../proofs/sec-09/README.md) describes the limits. The next campaign corrects the sentence.
+**One sentence in HUB-R0002 and HUB-R0003 promises too much.** Case `HUB-SEC-09-TEST` says that rounding stays within one transferable unit in each tested operation. For a liquidation in USDC or USDt that leaves collateral behind, the test allows up to three units, 0.000003 in total. For one that takes all collateral, it does not test this limit. The [SEC-09 page](../proofs/sec-09/README.md) describes the limits. The next campaign corrects the sentence.
 
 ## Repeating the second campaign
 
