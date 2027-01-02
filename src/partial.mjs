@@ -2,20 +2,23 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { canonical, digest, parseStrict } from './canonical.mjs'
 import { buildCatalog } from './catalog.mjs'
+import { campaign, campaigns, current, strictReport } from './campaigns.mjs'
 import { serviceNames, withoutBaseline } from './services.mjs'
 
-export const third = 'HUB-CHECK-3'
-export const previous = 'ecbe5ab4d25a3da630b9e31bf8c5fb70f82a3e4751405f3f25f13ac6b79565b1'
 const root = new URL('../', import.meta.url)
 const read = path => readFileSync(new URL(path, root))
 
+// A new campaign keeps every control and every case of the one before it. A past campaign must be the signed one.
 export function preserve(catalog) {
-  const manifest = read('reports/HUB-R0002/data/manifest.json')
-  assert.equal(digest(manifest), previous)
-  const bytes = read('reports/HUB-R0002/data/catalog.json')
+  const own = campaign(catalog.campaignId)
+  assert.ok(own?.strict)
+  if (own !== current) return assert.equal(digest(canonical(catalog)), own.catalogDigest)
+  const before = 'reports/' + campaigns.at(-2).report + '/data/'
+  const manifest = read(before + 'manifest.json')
+  assert.equal(digest(manifest), own.previous)
+  const bytes = read(before + 'catalog.json')
   assert.equal(digest(bytes), parseStrict(manifest).catalogDigest)
   const prior = parseStrict(bytes)
-  assert.equal(catalog.campaignId, third)
   assert.deepEqual(catalog.controls, prior.controls)
   for (const old of prior.cases) {
     const found = catalog.cases.find(c => c.id === old.id)
@@ -23,8 +26,11 @@ export function preserve(catalog) {
     if (old.evidenceKind === 'model') assert.deepEqual(found, old)
     else {
       assert.equal(found.fixture.path, old.fixture.path)
-      const restored = old.id === 'HUB-SEC-19-SERVICES' && old.reproducibility === 'unavailable' && found.reproducibility === 'public'
-      assert.deepEqual({ ...found, fixture: old.fixture }, restored ? { ...old, reproducibility: 'public' } : old)
+      // Missing evidence may arrive. Evidence may never disappear.
+      const wanted = { ...old, fixture: found.fixture }
+      if (old.reproducibility === 'unavailable' && found.reproducibility === 'public') wanted.reproducibility = 'public'
+      if (own.reworded?.includes(old.id)) wanted.expected = found.expected
+      assert.deepEqual(found, wanted)
     }
   }
   for (const control of catalog.controls) for (const kind of control.requiredEvidence) {
@@ -41,9 +47,9 @@ export function authorize(catalog, options) {
     assert.equal(options.previous, undefined)
     return
   }
-  assert.equal(options.report, 'HUB-R0003')
-  assert.equal(options.sequence, '3')
-  assert.equal(options.previous, previous)
+  assert.equal(options.report, current.report)
+  assert.equal(options.sequence, String(current.sequence))
+  assert.equal(options.previous, current.previous)
   assert.equal(catalog.expiry.approval, 'approved', 'Scope approval missing')
   // A case is checked in public or named as missing. Nothing else can enter an official report.
   assert.ok(catalog.cases.every(c => ['public', 'unavailable'].includes(c.reproducibility)), 'A case is neither public nor named as missing')
@@ -94,7 +100,8 @@ function expectedCoverage(catalog, services) {
 // The expected values are worked out here. Nothing in the result is trusted, because it can come from a file.
 export function partial(result) {
   try {
-    const bytes = read('catalog/hub.json')
+    const own = strictReport(result.reportId)
+    const bytes = read(own.catalog)
     const catalog = parseStrict(bytes)
     const services = result.drift.unknown.map(u => u.component)
     const label = partialLabel(catalog, services)
@@ -105,7 +112,7 @@ export function partial(result) {
     }
     const { block, ...seen } = result.drift
     return label !== null && result.limitations[0] === label &&
-      result.reportId === 'HUB-R0003' && catalog.expiry.approval === 'approved' && result.catalogDigest === digest(bytes) &&
+      catalog.campaignId === own.id && catalog.expiry.approval === 'approved' && result.catalogDigest === digest(bytes) &&
       Number.isSafeInteger(block) && block > 0 && canonical(seen) === canonical(drift) &&
       services.every(s => serviceNames.includes(s)) && withoutBaseline().every(s => services.includes(s)) &&
       canonical(result.coverage) === canonical(expectedCoverage(catalog, services)) &&
@@ -114,10 +121,12 @@ export function partial(result) {
 }
 
 export function complete(result) {
-  const bytes = read('catalog/hub.json')
+  const own = strictReport(result?.reportId)
+  if (!own) return false
+  const bytes = read(own.catalog)
   const catalog = parseStrict(bytes)
   const c = result?.coverage
-  return result?.reportId === 'HUB-R0003' && c?.publicCoverage === 'full' &&
+  return c?.publicCoverage === 'full' &&
     catalog.expiry.approval === 'approved' && catalog.cases.every(k => k.reproducibility === 'public') &&
     result.catalogDigest === digest(bytes) && c.completeness === 'match' && matchesScope(c, catalog) &&
     c.controls.every(x => x.state === 'passed' && !x.withheld && !x.missingEvidence.length) &&

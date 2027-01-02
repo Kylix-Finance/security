@@ -39,6 +39,14 @@ HUB-CHECK-3 keeps the same 24 controls and the 25 earlier cases, and has 52 case
 
 The publisher recorded the scope for [HUB-R0003](../reports/HUB-R0003/README.md) in finalized Hub block 25,104,945 at index 2. [Assessment 52929259437](https://github.com/Kylix-Finance/kylix-security-checks/actions/runs/52929259437) ran from block 25,104,994 to 25,105,074. The publisher recorded the manifest in block 25,105,379 at index 2. The result is 11 passed, 8 partial, 5 pending and 0 failed.
 
+## Fourth campaign, in preparation
+
+HUB-CHECK-4 keeps the 24 controls and the 52 earlier cases and adds one, for the upgrade of 2 January 2027. It checks the lending code active since Hub block 25,193,713. There is no HUB-R0004 yet: no scope is recorded on Hub and no report is signed.
+
+- **What is new.** A finalized DOT withdrawal, the January upgrade, a local test of the limit on the share of a pool that may be lent, and the settings of all three pools instead of USDC only.
+- **What is still missing.** 16 cases have no evidence that others can repeat, including a finalized loan, repayment, interest and USDt withdrawal. Unless that changes, the report will again be partial.
+- **Past campaigns.** `src/campaigns.mjs` lists every campaign. The signed catalog of a past campaign and its list of proof files may not change.
+
 ## Run the tests
 
 ```bash

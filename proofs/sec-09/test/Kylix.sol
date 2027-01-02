@@ -46,6 +46,8 @@ interface Kylix {
     function initializeWithGuardians(Roles calldata, Bounds calldata, address router, uint64 grace, address second) external;
     function registerPool(address, Identity calldata, Config calldata) external;
     function setPoolLimits(address, Limits calldata) external;
+    function setBorrowUtilizationLimitPpb(address, uint32) external;
+    function borrowUtilizationLimitPpb(address) external view returns (uint32);
     function bindMinimumBalanceAdapter(address) external;
     function configureProtectedSeed(address, uint256, bytes32) external;
     function setUnpricedDustRaw(address, uint256) external;

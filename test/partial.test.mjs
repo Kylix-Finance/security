@@ -8,7 +8,8 @@ import { checkHistory } from '../src/history.mjs'
 import { reconcile } from '../src/reconcile.mjs'
 import { manifestStub, receiptFor } from './helpers.mjs'
 import { canonical, digest, parseStrict } from '../src/canonical.mjs'
-import { authorize, complete, matchesScope, partial, partialLabel, preserve, previous } from '../src/third.mjs'
+import { campaign, campaigns, current } from '../src/campaigns.mjs'
+import { authorize, complete, matchesScope, partial, partialLabel, preserve } from '../src/partial.mjs'
 import { addProofs, checkSuite, lossAmounts, sameProofs } from '../src/proof-run.mjs'
 import { changedServices, compareServices, recoveryEvidence } from '../src/services.mjs'
 import { publicAttempts, replay } from '../src/replay.mjs'
@@ -17,16 +18,41 @@ import { chart, thirdPage } from '../src/third-page.mjs'
 
 const root = new URL('../', import.meta.url)
 const scope = parseStrict(readFileSync(new URL('catalog/hub.json', root)))
-const options = { scope: digest(canonical(scope)), report: 'HUB-R0003', previous, sequence: '3' }
+const options = { scope: digest(canonical(scope)), report: current.report, previous: current.previous, sequence: String(current.sequence) }
 
-test('third campaign preserves old cases and blocks a changed scope or wrong sequence', () => {
+test('past campaigns keep their signed scope and their list of proof files', () => {
+  for (const own of campaigns.slice(0, -1)) {
+    const bytes = readFileSync(new URL(own.catalog, root)), catalog = parseStrict(bytes)
+    assert.equal(digest(bytes), own.catalogDigest)
+    assert.equal(catalog.campaignId, own.id)
+    checkSuite(catalog)
+    const copy = structuredClone(catalog)
+    copy.cases.at(-1).reproducibility = copy.cases.at(-1).reproducibility === 'public' ? 'unavailable' : 'public'
+    assert.throws(() => checkSuite(copy))
+    assert.throws(() => authorize(catalog, { ...options, scope: own.catalogDigest, report: own.report, previous: own.previous, sequence: String(own.sequence) }))
+    if (own.strict) assert.throws(() => preserve(copy))
+  }
+  // Each campaign names the signed manifest of the one before it.
+  for (const [i, own] of campaigns.slice(1).entries()) {
+    assert.equal(own.previous, digest(readFileSync(new URL('reports/' + campaigns[i].report + '/data/manifest.json', root))))
+  }
+})
+
+test('the current campaign preserves old cases and blocks a changed scope or wrong sequence', () => {
   checkSuite(scope)
   authorize(scope, options)
   assert.throws(() => authorize(scope, { ...options, scope: '0'.repeat(64) }))
   assert.throws(() => authorize(scope, { ...options, sequence: '2' }))
   assert.throws(() => authorize(scope, { ...options, previous: null }))
   authorize(scope, { scope: options.scope, report: 'HUB-R9999', sequence: '1' })
-  for (const mutate of [s => s.cases.pop(), s => s.controls[0].dependencies.pop(), s => s.cases[0].expected = 'other']) {
+  const before = parseStrict(readFileSync(new URL(campaigns.at(-2).catalog, root)))
+  const found = id => s => s.cases.find(c => c.id === id)
+  for (const mutate of [
+    s => { found(before.cases.find(c => c.evidenceKind !== 'model' && c.reproducibility === 'public').id)(s).reproducibility = 'unavailable' },
+    s => { found('HUB-SEC-21-DOT')(s).expected = 'Another result' },
+    s => { found('HUB-SEC-11-FUNDED')(s).title = 'Another title' },
+    s => s.cases.pop(), s => s.controls[0].dependencies.pop(), s => s.cases[0].expected = 'other'
+  ]) {
     const copy = structuredClone(scope)
     mutate(copy)
     assert.throws(() => preserve(copy))
@@ -66,7 +92,7 @@ test('missing cases remain pending and auxiliary files cannot earn credit alone'
   assert.deepEqual(['passed', 'partial', 'pending', 'failed'].map(s => credited.controls.filter(c => c.state === s).length), [11, 8, 5, 0])
   const names = ['integrity', 'provenance', 'scope', 'release', 'order', 'reproducibility', 'code', 'configuration', 'freshness', 'history']
   const result = {
-    reportId: 'HUB-R0003', catalogDigest: options.scope, coverage: credited, limitations: [partialLabel(scope, services)],
+    reportId: current.report, catalogDigest: options.scope, coverage: credited, limitations: [partialLabel(scope, services)],
     drift: { block: 25100000, changed: [], reassess: [], unconfirmed, unknown: services.map(component => ({ component, category: 'service-configuration' })) },
     dimensions: Object.fromEntries(names.map(n => [n, { status: 'match' }]))
   }
@@ -75,9 +101,9 @@ test('missing cases remain pending and auxiliary files cannot earn credit alone'
   assert.equal(complete(result), false)
   for (const id of scope.cases.filter(c => c.reproducibility === 'unavailable').map(c => c.id)) assert.ok(result.limitations[0].includes(id), id)
   for (const change of [
-    r => { r.reportId = 'HUB-R9999' }, r => { r.catalogDigest = '0'.repeat(64) },
+    r => { r.reportId = 'HUB-R9999' }, r => { r.reportId = 'HUB-R0003' }, r => { r.catalogDigest = '0'.repeat(64) },
     r => { r.limitations = [] }, r => { r.limitations.unshift('Another limit') },
-    r => { r.limitations[0] = r.limitations[0].replace(' HUB-SEC-21-DOT-OUT,', '') },
+    r => { r.limitations[0] = r.limitations[0].replace(', HUB-SEC-21-USDT-OUT', '') },
     r => { r.limitations[0] = partialLabel(scope, services.slice(1)) },
     r => { r.coverage.completeness = 'unknown' },
     r => { r.coverage.cases.find(c => c.state === 'pending').state = 'passed' },
@@ -110,9 +136,9 @@ test('missing cases remain pending and auxiliary files cannot earn credit alone'
   // Reconciliation accepts the named gaps, keeps them visible and refuses another Hub state or manifest.
   const dir = mkdtempSync(join(tmpdir(), 'kylix-third-'))
   try {
-    const stub = canonical({ ...parseStrict(manifestStub(scope.campaignId, 'HUB-R0003')), run: { startBlock: 50, endBlock: 105 } })
+    const stub = canonical({ ...parseStrict(manifestStub(scope.campaignId, current.report)), run: { startBlock: 50, endBlock: 105 } })
     const entry = { campaignId: scope.campaignId, supersedes: null, reason: null, recordedAt: '2026-12-31T00:00:00Z' }
-    for (const [kind, reportId, files] of [['scope', null, [readFileSync(new URL('catalog/hub.json', root))]], ['report', 'HUB-R0003', [stub, 'results']]]) {
+    for (const [kind, reportId, files] of [['scope', null, [readFileSync(new URL('catalog/hub.json', root))]], ['report', current.report, [stub, 'results']]]) {
       const e = { ...entry, kind, reportId, artifact: digest(files[0]) }
       publish(dir, e, files, { receipt: receiptFor(e) })
     }
@@ -123,26 +149,26 @@ test('missing cases remain pending and auxiliary files cannot earn credit alone'
     const match = { status: 'match' }
     const state = { verification, drift: result.drift, trustedHead: checkHistory(readIndex(dir)).head, catalogDigest: options.scope, manifestDigest: digest(stub), order: match,
       receipts, signerAvailable: true, findings: { confirmed: 0, published: 0, withheld: 0 }, liveLimits: 'L', capReview: { limits: 'L' }, disclosureApproved: true }
-    const good = reconcile(dir, 'HUB-R0003', state)
+    const good = reconcile(dir, current.report, state)
     assert.deepEqual([good.complete, good.pending, good.differences], [true, [], []])
     assert.deepEqual(good.partial, { label: result.limitations[0], unconfirmed })
-    assert.equal(reconcile(dir, 'HUB-R0003', { ...state, drift: { ...result.drift, unconfirmed: [] } }).complete, false)
-    assert.equal(reconcile(dir, 'HUB-R0003', { ...state, verification: { ...verification, manifestDigest: '0'.repeat(64) } }).complete, false)
-    assert.equal(reconcile(dir, 'HUB-R0003', { ...state, verification: { ...verification, limitations: [] } }).complete, false)
-    assert.equal(reconcile(dir, 'HUB-R0003', { ...state, verification: undefined }).complete, false)
+    assert.equal(reconcile(dir, current.report, { ...state, drift: { ...result.drift, unconfirmed: [] } }).complete, false)
+    assert.equal(reconcile(dir, current.report, { ...state, verification: { ...verification, manifestDigest: '0'.repeat(64) } }).complete, false)
+    assert.equal(reconcile(dir, current.report, { ...state, verification: { ...verification, limitations: [] } }).complete, false)
+    assert.equal(reconcile(dir, current.report, { ...state, verification: undefined }).complete, false)
     for (const [purpose, number] of [['scope', 51], ['report', 30], ['report', 105], ['report', null]]) {
       const moved = structuredClone(receipts)
       moved[purpose].block.number = number
-      assert.ok(reconcile(dir, 'HUB-R0003', { ...state, receipts: moved, verification: verified(moved) }).differences.length, purpose + number)
-      assert.ok(reconcile(dir, 'HUB-R0003', { ...state, verification: verified(moved) }).differences.length)
+      assert.ok(reconcile(dir, current.report, { ...state, receipts: moved, verification: verified(moved) }).differences.length, purpose + number)
+      assert.ok(reconcile(dir, current.report, { ...state, verification: verified(moved) }).differences.length)
     }
     for (const gone of ['reassess', 'unconfirmed']) {
       const drift = { ...result.drift }
       delete drift[gone]
-      assert.equal(reconcile(dir, 'HUB-R0003', { ...state, drift }).complete, false)
-      assert.equal(reconcile(dir, 'HUB-R0003', { ...state, drift, verification: { ...verification, drift } }).complete, false)
+      assert.equal(reconcile(dir, current.report, { ...state, drift }).complete, false)
+      assert.equal(reconcile(dir, current.report, { ...state, drift, verification: { ...verification, drift } }).complete, false)
     }
-    for (const receipts of [undefined, {}, { scope: match, report: match }]) assert.equal(reconcile(dir, 'HUB-R0003', { ...state, receipts }).complete, false)
+    for (const receipts of [undefined, {}, { scope: match, report: match }]) assert.equal(reconcile(dir, current.report, { ...state, receipts }).complete, false)
   } finally { rmSync(dir, { recursive: true, force: true }) }
   const pending = attempts.find(a => a.result === 'pending')
   pending.result = 'passed'

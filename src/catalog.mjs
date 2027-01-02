@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { isStrict } from './campaigns.mjs'
 import { byId, canonical, digest, safePath, unique } from './canonical.mjs'
 import { checkPublicText } from './public-text.mjs'
 import { checkSchema } from './schema.mjs'
@@ -119,7 +120,7 @@ export function validateCoverage(catalog, report, trusted = null) {
       : missingEvidence.length === control.requiredEvidence.length
     const state = states.includes('failed') ? 'failed'
       : pending ? 'pending'
-        : states.every(s => s === 'passed') && !missingEvidence.length && (catalog.campaignId !== 'HUB-CHECK-3' || own.every(counts)) ? 'passed' : 'partial'
+        : states.every(s => s === 'passed') && !missingEvidence.length && (!isStrict(catalog.campaignId) || own.every(counts)) ? 'passed' : 'partial'
     return { id: control.id, state, cases: own.map(c => c.id), missingEvidence, withheld: own.some(c => stateOf.get(c.id).disclosure === 'withheld' || c.reproducibility !== 'public') }
   })
   const tally = (names, items) => Object.fromEntries(names.map(n => [n, items.filter(i => i.state === n).length]))

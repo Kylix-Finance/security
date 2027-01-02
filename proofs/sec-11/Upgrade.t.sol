@@ -64,5 +64,7 @@ contract UpgradeTest is DepositTest {
         Upgrade(address(core)).upgradeToAndCall(next, "");
         require(vm.load(address(core), SLOT) == bytes32(uint256(uint160(next))), "new implementation");
         require(record() == beforeUpgrade, "accounting or settings changed");
+        // The share of a pool that may be lent is new. It starts at zero, so there are no new loans until governance sets it.
+        require(core.borrowUtilizationLimitPpb(USDC) == 0 && core.borrowUtilizationLimitPpb(USDT) == 0, "new loans stay closed");
     }
 }

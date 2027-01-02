@@ -1,4 +1,4 @@
-import { third, previous } from './third.mjs'
+import { campaign, isStrict, strictReport } from './campaigns.mjs'
 import { canonical, digest, parseStrict } from './canonical.mjs'
 import { validateCoverage } from './catalog.mjs'
 import { compareDeployment } from './deployment.mjs'
@@ -31,7 +31,7 @@ export async function verifyEvidence(manifestBytes, policy, adapters = {}) {
     return result
   }
   result.reportId = manifest.reportId
-  if (manifest.campaignId === third) {
+  if (isStrict(manifest.campaignId)) {
     result.manifestDigest = digest(manifestBytes)
     result.catalogDigest = manifest.catalogDigest
   }
@@ -58,13 +58,14 @@ export async function verifyEvidence(manifestBytes, policy, adapters = {}) {
       if (catalogBytes && results) {
         const checked = checkReport(manifest, catalogBytes, results)
         const scope = checked.scope
-        if (manifest.reportId === 'HUB-R0003' || (scope.campaignId === third && manifest.reportId !== 'HUB-R9999')) {
-          if (scope.campaignId !== third || manifest.reportId !== 'HUB-R0003' || manifest.sequence !== 3 ||
-              manifest.previousManifestDigest !== previous || scope.expiry.approval !== 'approved') throw new Error('Wrong or unapproved third campaign')
+        const own = strictReport(manifest.reportId)
+        if (own || (isStrict(scope.campaignId) && manifest.reportId !== 'HUB-R9999')) {
+          if (scope.campaignId !== own?.id || manifest.sequence !== own.sequence ||
+              manifest.previousManifestDigest !== own.previous || scope.expiry.approval !== 'approved') throw new Error('Wrong or unapproved campaign')
         }
         report = checked.report
         recorded = { catalogDigest: manifest.catalogDigest, attempts: manifest.attempts.count, attemptsDigest: manifest.attempts.digest, verified: [] }
-        for (const a of attested && !['HUB-CHECK-2', 'HUB-CHECK-3'].includes(scope.campaignId) ? report.attempts : []) if (a.evidenceKind !== 'model' && (await from('evidence', a, files)).value === true) recorded.verified.push(a.attemptId)
+        for (const a of attested && !campaign(scope.campaignId) ? report.attempts : []) if (a.evidenceKind !== 'model' && (await from('evidence', a, files)).value === true) recorded.verified.push(a.attemptId)
         result.coverage = validateCoverage(scope, report, attested ? recorded : null)
         catalog = scope
         attempts = report.attempts
@@ -88,7 +89,7 @@ export async function verifyEvidence(manifestBytes, policy, adapters = {}) {
 
   if (catalog) {
     const replayed = await from('replay', catalog, attempts)
-    if (replayed.value === true && ['HUB-CHECK-2', 'HUB-CHECK-3'].includes(catalog.campaignId)) {
+    if (replayed.value === true && campaign(catalog.campaignId)) {
       const repeated = await from('proofs', catalog, attempts, files)
       if (Array.isArray(repeated.value)) {
         dimensions.reproducibility = match('replayed models and repeated public proof commands')
@@ -115,7 +116,7 @@ export async function verifyEvidence(manifestBytes, policy, adapters = {}) {
     for (const [name, isCode] of [['code', true], ['configuration', false]]) {
       const own = list => list.filter(c => (c.category === 'contract-code') === isCode).map(c => c.component)
       // A service that the report itself lists as not measured cannot differ from it. Its controls stay unconfirmed.
-      const unmeasured = catalog.campaignId === third ? result.drift.unknown.filter(u => u.category === 'service-configuration' && !manifest.release.some(r => r.component === u.component)) : []
+      const unmeasured = isStrict(catalog.campaignId) ? result.drift.unknown.filter(u => u.category === 'service-configuration' && !manifest.release.some(r => r.component === u.component)) : []
       const changed = own(result.drift.changed), open = own(result.drift.unknown.filter(u => !unmeasured.includes(u)))
       const recorded = manifest.release.some(r => (r.category === 'contract-code') === isCode)
       const source = `Hub block ${live.value.block}`
@@ -131,7 +132,7 @@ export async function verifyEvidence(manifestBytes, policy, adapters = {}) {
     : now < seconds(manifest.observedAt) ? mismatch('report', 'The assessment is dated in the future')
     : !catalog ? unknown('results.json', 'The dates of the checks could not be read') : match('report')
 
-  if (catalog?.campaignId === third && result.coverage) {
+  if (isStrict(catalog?.campaignId) && result.coverage) {
     const affected = new Set(result.drift ? [...result.drift.unconfirmed, ...result.drift.reassess] : catalog.controls.map(c => c.id))
     const c = result.coverage
     for (const item of c.controls) {

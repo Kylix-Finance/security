@@ -1,4 +1,5 @@
-import { complete, partial } from './third.mjs'
+import { complete, partial } from './partial.mjs'
+import { strictReport } from './campaigns.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -37,7 +38,8 @@ export function reconcile(dir, reportId, state) {
   }
   if (state.order?.status === 'mismatch') differences.push(`Order of the Hub records: ${state.order.reason}`)
   else if (state.order?.status !== 'match') wait('order of the Hub records', 'release owner', 'Verify both records and the attested run')
-  if (reportId === 'HUB-R0003') {
+  const strict = !!strictReport(reportId)
+  if (strict) {
     // Work out the order again from the two records and the run in the archived report.
     const { scope: s, report: r } = state.receipts ?? {}
     let order
@@ -48,19 +50,19 @@ export function reconcile(dir, reportId, state) {
         s.record.digest !== scope.artifact || r.record.digest !== entry.artifact || s.record.campaignId !== entry.campaignId
         ? { status: 'mismatch', reason: 'The records differ from the verification or the archive' } : verifyOrder(s, r, run)
     } catch { order = null }
-    if (!order) wait('order of the third records', 'release owner', 'Give both verified records and the full verification')
-    else if (order.status !== 'match') differences.push(`Order of the third records: ${order.reason}`)
+    if (!order) wait('order of both records', 'release owner', 'Give both verified records and the full verification')
+    else if (order.status !== 'match') differences.push(`Order of both records: ${order.reason}`)
   }
   // The gaps of an official partial report are named in its label. They stay visible here, but they do not hold the publication.
   const v = state.verification
-  const accepted = reportId === 'HUB-R0003' && v?.manifestDigest === entry.artifact && partial(v)
-  if (reportId === 'HUB-R0003' && v && canonical(state.drift ?? null) !== canonical(v.drift ?? null)) differences.push('The Hub state differs from the one in the verification')
+  const accepted = strict && v?.manifestDigest === entry.artifact && partial(v)
+  if (strict && v && canonical(state.drift ?? null) !== canonical(v.drift ?? null)) differences.push('The Hub state differs from the one in the verification')
   if (!Array.isArray(state.drift?.reassess) || !Array.isArray(state.drift?.unconfirmed)) wait('current Hub state', 'operators', 'Read the deployment from a working RPC')
   else {
     if (state.drift.reassess.length) differences.push(`Changed since the report: ${state.drift.reassess.join(', ')}`)
     if (state.drift.unconfirmed.length && !accepted) wait('unconfirmed controls', 'operators', `Provide evidence for ${state.drift.unconfirmed.join(', ')}`)
   }
-  if (reportId === 'HUB-R0003' && !accepted && (!complete(v) || v.manifestDigest !== entry.artifact)) {
+  if (strict && !accepted && (!complete(v) || v.manifestDigest !== entry.artifact)) {
     wait('third campaign', 'release owner', 'Repeat all verification dimensions against the archived manifest. A report with gaps must name each one in its label')
   }
   const f = state.findings

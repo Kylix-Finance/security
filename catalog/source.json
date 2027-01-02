@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "campaignId": "HUB-CHECK-3",
+  "campaignId": "HUB-CHECK-4",
   "network": {
     "chainId": "420420419",
     "genesis": "68d56f15f85d3136970ec16946040bc1752654e906147f7e43e9d539d7c3de2f"
   },
   "revisions": {
-    "contracts": "eda20c61a84edef842f0d85fa518c14eae3ba199"
+    "contracts": "34bed56752bc7cf1ffef545b3ec01f8d957578da"
   },
   "expiry": {
     "maxAgeDays": 30,
@@ -557,7 +557,19 @@
         "SEC-11"
       ],
       "title": "Upgrade of pools with deposits",
-      "expected": "In the upgrade that installed the current code, the pool records, contract balances, selected authorities and the position of the only depositor in three pools agree before and after.",
+      "expected": "In the upgrade at Hub block 25073686, the pool records, contract balances, selected authorities and the position of the only depositor in three pools agree before and after.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-11-FUNDED-2",
+      "controls": [
+        "SEC-11"
+      ],
+      "title": "Second upgrade of pools with deposits",
+      "expected": "In the upgrade at Hub block 25193713, which installed the current code, the pool records, contract balances, selected authorities and the position of the only depositor in three pools agree before and after.",
       "evidenceKind": "finalized-hub-observation",
       "reproducibility": "public",
       "dependsOn": [],
@@ -943,7 +955,7 @@
       "title": "DOT withdrawal",
       "expected": "A finalized withdrawal of DOT, the shares and the pool cash match the booked amounts.",
       "evidenceKind": "finalized-hub-observation",
-      "reproducibility": "unavailable",
+      "reproducibility": "public",
       "dependsOn": [],
       "fixture": "evidence/suite.json"
     },

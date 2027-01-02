@@ -39,10 +39,13 @@ To check only some of them, add `--require integrity,reproducibility`. Add `--js
 
 - The browser file of the public app changed later that day, and again on 1 January 2027. The report recorded the file with SHA-256 `d5d572a16dde800bf164012ea0882ece6a3400ed58a6960e563f3d7a7ffabbd1`.
 - The minimum governance delay was changed from 48 hours to one hour at Hub block 25,172,171 on 1 January 2027.
+- The lending code was replaced at Hub block 25,193,713 on 2 January 2027. The new code limits new loans to a share of each pool.
+- Borrowing opened for USDC, DOT and USDt at Hub block 25,204,097 on 2 January 2027. New loans may use at most half of a pool.
+- The browser file changed once more on 2 January 2027.
 
 Later changes can add more differences, also in `code`. HUB-R0003 describes Kylix when it was assessed, not the app and settings that are live now.
 
-The signed report itself is unchanged. Its files, attestation and Hub records can still be verified. The verifier reports `configuration` as different and `reproducibility` as unknown for it, and lists the checks to repeat. `npm run sec-22` with the public app address fails because the browser file is different.
+The signed report itself is unchanged. Its files, attestation and Hub records can still be verified. The verifier reports `code` and `configuration` as different and `reproducibility` as unknown for it. Its live tests can no longer be repeated, because they described the earlier lending code. Its original proof files are in the Git tag `HUB-R0003`. `npm run sec-22` with the public app address fails because the browser file is different.
 
 ## Repeating the second campaign
 

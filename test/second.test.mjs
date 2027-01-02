@@ -96,7 +96,7 @@ test('service recovery cannot borrow a result from a different observation', () 
   assert.equal(sameProofs(scope, examples, attempts, new Map(Object.entries(files))), null)
 })
 test('historical approval plans and the newer recovery experiment have separate build records', () => {
-  const current = load('proofs/sec-22/545c70b7.json')
+  const current = load('proofs/sec-22/638ea240.json')
   const earlier = load('proofs/sec-22/record.json')
   assert.notEqual(current.source, earlier.source)
   assert.equal(load('proofs/sec-19/observations.json').revision, current.source)

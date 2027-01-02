@@ -6,8 +6,6 @@ import { noAnswer } from '../src/rpc.mjs'
 
 const usdc = '0x0000053900000000000000000000000001200000'
 const core = '0xa6baaabb945fd417928c408f0572e02ef5089131'
-const earlier = '0xb043d2a2e20ea447e86d78203e5f3181b5f1264b'
-const upgraded = 25073686
 const slot = '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc'
 const amount = 100000n
 const approval = {
@@ -25,9 +23,11 @@ const supply = {
 const hex = n => '0x' + n.toString(16)
 const word = n => BigInt(n).toString(16).padStart(64, '0')
 const sha = b => createHash('sha256').update(b).digest('hex')
-const manifest = readFileSync(new URL('../reports/HUB-R0001/data/manifest.json', import.meta.url))
-assert.equal(sha(manifest), '63968178b5ed9826a34f9e50eb3bbe2ff573d9c90cf51360ee76fc7482685c26')
-const { release } = JSON.parse(manifest)
+const reported = (id, digest) => {
+  const manifest = readFileSync(new URL('../reports/' + id + '/data/manifest.json', import.meta.url))
+  assert.equal(sha(manifest), digest)
+  return Object.fromEntries(JSON.parse(manifest).release.map(c => [c.component, c.value]))
+}
 
 // A public server can fail for a moment. Only a lost connection, a timeout or an HTTP 429 or 5xx without an answer is repeated.
 // Every answer counts, also an error or an empty one.
@@ -70,13 +70,17 @@ async function finalizedHeader(read) {
 }
 
 const { code: pinned } = JSON.parse(readFileSync(new URL('core.json', import.meta.url)))
-const inReport = name => release.find(c => c.component === name).value
+// The reviewed lending code of each period, by its first block. The older two come from signed reports.
+const first = reported('HUB-R0001', '63968178b5ed9826a34f9e50eb3bbe2ff573d9c90cf51360ee76fc7482685c26')
+const december = reported('HUB-R0003', '3a54701cae41e09700293252086cd22b3b248e789ab3550eebda4d30c7c77e37')
+const periods = [
+  { from: 0, implementation: '0xb043d2a2e20ea447e86d78203e5f3181b5f1264b', code: name => first['code-' + name] },
+  { from: 25073686, implementation: '0x6c6a091b7a4937c39399b312ec7ef09cf0c8f216', code: name => december['code-' + name] },
+  { from: 25193713, implementation: pinned['lending-core-implementation'].address, code: name => pinned[name].sha256 },
+]
 
-// Before the upgrade of 30 December the code must be the code in HUB-R0001. From then on it must be the reviewed release.
 async function checkCode(read, block) {
-  const old = BigInt(block) < BigInt(upgraded)
-  const implementation = old ? earlier : pinned['lending-core-implementation'].address
-  const wanted = name => old ? inReport('code-' + name) : pinned[name].sha256
+  const { implementation, code: wanted } = periods.findLast(p => BigInt(block) >= BigInt(p.from))
   for (const [address, component] of [[core, 'lending-core'], [implementation, 'lending-core-implementation']]) {
     const code = await read('eth_getCode', address, block)
     assert.match(code, /^0x([a-f0-9]{2})+$/)
@@ -87,7 +91,7 @@ async function checkCode(read, block) {
 
 // For claims about the code that is active now. A server that is behind the upgrade cannot support them.
 async function checkCurrent(read, tip) {
-  assert.ok(BigInt(tip.number) >= BigInt(upgraded), 'finalized height after the upgrade')
+  assert.ok(BigInt(tip.number) >= BigInt(periods.at(-1).from), 'finalized height after the upgrade')
   await checkCode(read, tip.number)
 }
 
@@ -98,4 +102,4 @@ if (process.env.HUB_SECOND_RPC) {
   urls.push(second.href)
 }
 
-export { usdc, core, earlier, upgraded, slot, sha, amount, approval, supply, hex, word, reader, finalizedHeader, checkCode, checkCurrent, urls }
+export { usdc, core, periods, slot, sha, amount, approval, supply, hex, word, reader, finalizedHeader, checkCode, checkCurrent, urls }

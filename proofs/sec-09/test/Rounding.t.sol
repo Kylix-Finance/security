@@ -14,6 +14,8 @@ contract RoundingTest {
     address constant USDT = 0x000007c000000000000000000000000001200000;
     address constant DOT = address(0);
     uint256 constant SEED = 10_000; // Kylix must always hold this on top of its cash, for USDC and USDt
+    // The largest share of a pool that may be lent. Kylix accepts nothing higher. On Hub it is 50%.
+    uint32 constant OPEN = 999_999_999;
     address constant ROUTER = 0x1c1d781d7C810D1864A178191CCaCa586C67745b;
     address constant LIQUIDATOR = address(0x11C1);
     address constant TREASURY = address(0x777);
@@ -54,9 +56,9 @@ contract RoundingTest {
     function setUp() public {
         string[11] memory names = ["administration", "claims", "math", "operations", "preferences", "risk-configuration", "settlement", "settlement-math", "implementation", "router", "proxy"];
         address[10] memory where = [
-            0x2e430F138Af08583B5D2376f31a0C27564CD116a, 0xC61B77315CB92cEFB0B191ebD75E3109f299Ab4b, 0x27DDb8D7eE6958Baff0EedfB9C7C97f50b773964,
-            0x48da023509d2e117EfD4f44b2282CBe4DB4b5f22, 0x93d91b6B5A65B82A56E14Ff47b91d3B68833EAd5, 0xE2BFbcA5347B1a29f05274a9A9D93d3D3eD23133,
-            0x3337971E0c9A726f15dD14165b5164D407fb4BdF, 0x23BDb356619c97F8C795Cd2f64a32B3D3F55eA99, 0x6c6a091B7A4937C39399b312eC7EF09Cf0C8F216, ROUTER
+            0xB6c123c9190331C349cf8A38648C640Ed9BC6df3, 0xC61B77315CB92cEFB0B191ebD75E3109f299Ab4b, 0x27DDb8D7eE6958Baff0EedfB9C7C97f50b773964,
+            0xD67cCDC51BFf4FE377B46ba45A4242aB220bD786, 0x92e56802c51e52d5979fAB2a86184dA41b2CfBdC, 0xC0EaFa7F9742681E841d832961eDbbc78889BdFD,
+            0x3337971E0c9A726f15dD14165b5164D407fb4BdF, 0x23BDb356619c97F8C795Cd2f64a32B3D3F55eA99, 0xb5e080bBF28CA0C9A477A66c3c42B49a8E41BD42, ROUTER
         ];
         for (uint256 i; i < 10; ++i) vm.etch(where[i], code(names[i]));
         vm.warp(1_800_000_000);
@@ -83,6 +85,7 @@ contract RoundingTest {
                 core.configureProtectedSeed(a, SEED, "evidence");
             }
             core.activatePool(a);
+            core.setBorrowUtilizationLimitPpb(a, OPEN);
             saved[a] = block.timestamp;
             Kylix.Ledger memory l = stored(a).l;
             require(l.borrowIndex == 1e18 && l.supplyIndex == 1e18 && l.cash + l.reserves + l.buffer + l.debtShares + l.supplyShares == 0, "a new pool is not empty");
@@ -92,6 +95,7 @@ contract RoundingTest {
 
     /// The settings used here are the ones on Hub. The files hold what the live contracts answered.
     /// The caps are left out: Kylix changes them, and here they are open so that every operation can run.
+    /// The share of a pool that may be lent is also open here. SEC-03 tests the 50% that Hub uses.
     function test_settingsAreTheLiveOnes() public view {
         string[3] memory names = ["usdc", "usdt", "dot"];
         for (uint256 i; i < 3; ++i) {
@@ -102,6 +106,7 @@ contract RoundingTest {
             require(abi.decode(code(string.concat("seed-", names[i])), (uint256)) == (a == DOT ? 0 : SEED), "Kylix changed the amount it always keeps");
             require(abi.decode(code(string.concat("dust-", names[i])), (uint256)) == 0, "Kylix now treats small deposits as worthless");
             require(z.minSupplyRaw == least(a) && z.minBorrowRaw == least(a) && z.minWithdrawRaw == least(a), "Kylix changed a minimum");
+            require(abi.decode(code(string.concat("share-", names[i])), (uint256)) == 500_000_000, "Kylix changed the share of a pool that may be lent");
         }
     }
 
@@ -308,6 +313,12 @@ contract RoundingTest {
         return floor((r.borrowLimit - r.debtHigh) * 9 / 10, one(a), push.price(a));
     }
 
+    /// What Kylix may still lend from this pool. One unit less, because the new debt can round up.
+    function lendable(Pool memory p) private pure returns (uint256) {
+        uint256 most = floor(p.l.cash + p.debt, OPEN, 1e9);
+        return most > p.debt + 1 ? most - p.debt - 1 : 0;
+    }
+
     /// An account may owe one asset at a time. A loan in another asset must be refused, and nothing may change.
     function refuseSecond(address a, address who, uint256 x, Pool memory was) private {
         vm.prank(who);
@@ -320,7 +331,7 @@ contract RoundingTest {
 
     function borrow(address a, address who, uint256 x) private returns (bool) {
         Pool memory was = look(a);
-        x = min(x, min(was.l.cash, room(a, who)));
+        x = min(x, min(lendable(was), room(a, who)));
         x -= x % step_(a);
         if (x < least(a)) return false;
         for (uint256 i; i < 3; ++i) if (assets[i] != a && own[assets[i]][who].debt != 0) { refuseSecond(a, who, x, was); return false; }
@@ -1045,15 +1056,15 @@ contract RoundingTest {
     function test_lendersLoseEverythingUsdt() public { totalLoss(USDT); }
     function test_lendersLoseEverythingDot() public { totalLoss(DOT); }
 
-    /// One borrower takes all the money of a pool and never pays. The buffer and the reserves pay the interest, and lenders lose the rest.
+    /// One borrower takes almost all the money of a pool, a lender withdraws the rest, and the borrower never pays. The buffer and the reserves pay the interest, and lenders lose the rest.
     function totalLoss(address d) private {
         Case memory k;
         (k.d, k.c, k.who, k.closed) = (d, d == DOT ? USDC : DOT, address(uint160(nextBorrower++)), true);
         visitor = k.who;
         supply(d, people[0], 7 * one(d));
-        supply(d, people[1], 5 * one(d));
+        supply(d, people[1], 6 * one(d));
         supply(k.c, k.who, 1000 * one(k.c));
-        require(borrow(d, k.who, 12 * one(d)) && stored(d).l.cash == 0, "the borrower did not take everything");
+        require(borrow(d, k.who, 12 * one(d)) && withdraw(d, people[1], one(d), false) && stored(d).l.cash == 0, "the pool still has cash");
         wait_(20 days);
         for (uint256 i; i < 3; ++i) k.was[i] = look(assets[i]);
         absorb(k);

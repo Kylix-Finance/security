@@ -6,7 +6,7 @@
       "component": "code-core-administration",
       "category": "contract-code",
       "kind": "code",
-      "address": "0x2e430f138af08583b5d2376f31a0c27564cd116a"
+      "address": "0xb6c123c9190331c349cf8a38648c640ed9bc6df3"
     },
     {
       "component": "code-core-claims",
@@ -24,19 +24,19 @@
       "component": "code-core-operations",
       "category": "contract-code",
       "kind": "code",
-      "address": "0x48da023509d2e117efd4f44b2282cbe4db4b5f22"
+      "address": "0xd67ccdc51bff4fe377b46ba45a4242ab220bd786"
     },
     {
       "component": "code-core-preferences",
       "category": "contract-code",
       "kind": "code",
-      "address": "0x93d91b6b5a65b82a56e14ff47b91d3b68833ead5"
+      "address": "0x92e56802c51e52d5979fab2a86184da41b2cfbdc"
     },
     {
       "component": "code-core-risk-configuration",
       "category": "contract-code",
       "kind": "code",
-      "address": "0xe2bfbca5347b1a29f05274a9a9d93d3d3ed23133"
+      "address": "0xc0eafa7f9742681e841d832961edbbc78889bdfd"
     },
     {
       "component": "code-core-settlement",
@@ -54,7 +54,7 @@
       "component": "code-kylix-lens",
       "category": "contract-code",
       "kind": "code",
-      "address": "0xa30932c8bb0ddbea65e3db960cd100c190363ba8"
+      "address": "0x5633b7d69fcb7322dab0a6856e44679c36d780a7"
     },
     {
       "component": "code-lender-forwarder-v2",
@@ -72,7 +72,7 @@
       "component": "code-lending-core-implementation",
       "category": "contract-code",
       "kind": "code",
-      "address": "0x6c6a091b7a4937c39399b312ec7ef09cf0c8f216"
+      "address": "0xb5e080bbf28ca0c9a477a66c3c42b49a8e41bd42"
     },
     {
       "component": "code-lending-core-lender-forwarding",
@@ -84,13 +84,13 @@
       "component": "code-lens-bad-debt",
       "category": "contract-code",
       "kind": "code",
-      "address": "0xd5523d63c99cc0ef71fbef13ebf271919525efcf"
+      "address": "0x7b6a128696a51a93d4f12384fd4bab3c09632d4b"
     },
     {
       "component": "code-lens-valuation",
       "category": "contract-code",
       "kind": "code",
-      "address": "0x997251c45762d2bdb72aa6ad554e0a6dfba2bf83"
+      "address": "0x96896765a223782902439e7b6d7a4a5c5ea033d4"
     },
     {
       "component": "code-oracle-router",
@@ -114,13 +114,13 @@
       "component": "code-settlement-lens",
       "category": "contract-code",
       "kind": "code",
-      "address": "0xf99feaf60558e7f12886b726a2ec889613ed165c"
+      "address": "0xac4ef07cb1f38349650db539089a3027147cc084"
     },
     {
       "component": "code-terminal-lens",
       "category": "contract-code",
       "kind": "code",
-      "address": "0xa0721177c5e9cc0ee940d5415785d9a7af6176b8"
+      "address": "0xa473cf323197f909df7c64357ee4e24b407831c9"
     },
     {
       "component": "code-timelock-controller",
@@ -173,6 +173,42 @@
       "kind": "call",
       "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
       "data": "0x229b04bf"
+    },
+    {
+      "component": "dot-borrow-share",
+      "category": "caps",
+      "kind": "call",
+      "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
+      "data": "0xbc14ee370000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "component": "dot-limits",
+      "category": "caps",
+      "kind": "call",
+      "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
+      "data": "0xbbe4f6db0000000000000000000000000000000000000000000000000000000000000000",
+      "words": [
+        18,
+        5
+      ]
+    },
+    {
+      "component": "dot-oracle-policy",
+      "category": "oracle-policy",
+      "kind": "call",
+      "address": "0x1c1d781d7c810d1864a178191ccaca586c67745b",
+      "data": "0xd6dbaf580000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "component": "dot-risk-parameters",
+      "category": "risk-parameters",
+      "kind": "call",
+      "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
+      "data": "0xbbe4f6db0000000000000000000000000000000000000000000000000000000000000000",
+      "words": [
+        3,
+        15
+      ]
     },
     {
       "component": "router-governor",
@@ -280,6 +316,13 @@
       "data": "0x91d14854b09aa5aeb3702cfd50b6b62bc4532604938f21248a27a1d5ca736082b6819cc1000000000000000000000000dad092cecf12c0ef4a52fb0be763dc90a9b1fd87"
     },
     {
+      "component": "usdc-borrow-share",
+      "category": "caps",
+      "kind": "call",
+      "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
+      "data": "0xbc14ee370000000000000000000000000000053900000000000000000000000001200000"
+    },
+    {
       "component": "usdc-limits",
       "category": "caps",
       "kind": "call",
@@ -303,6 +346,42 @@
       "kind": "call",
       "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
       "data": "0xbbe4f6db0000000000000000000000000000053900000000000000000000000001200000",
+      "words": [
+        3,
+        15
+      ]
+    },
+    {
+      "component": "usdt-borrow-share",
+      "category": "caps",
+      "kind": "call",
+      "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
+      "data": "0xbc14ee37000000000000000000000000000007c000000000000000000000000001200000"
+    },
+    {
+      "component": "usdt-limits",
+      "category": "caps",
+      "kind": "call",
+      "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
+      "data": "0xbbe4f6db000000000000000000000000000007c000000000000000000000000001200000",
+      "words": [
+        18,
+        5
+      ]
+    },
+    {
+      "component": "usdt-oracle-policy",
+      "category": "oracle-policy",
+      "kind": "call",
+      "address": "0x1c1d781d7c810d1864a178191ccaca586c67745b",
+      "data": "0xd6dbaf58000000000000000000000000000007c000000000000000000000000001200000"
+    },
+    {
+      "component": "usdt-risk-parameters",
+      "category": "risk-parameters",
+      "kind": "call",
+      "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
+      "data": "0xbbe4f6db000000000000000000000000000007c000000000000000000000000001200000",
       "words": [
         3,
         15
